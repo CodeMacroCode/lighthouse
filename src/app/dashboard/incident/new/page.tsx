@@ -59,16 +59,29 @@ const SEVERITY_OPTIONS = ["Low", "Medium", "High", "Critical"];
 
 const INCIDENT_TYPES = [
   {
+    name: "Accident",
+    defaultSeverity: "Medium",
+    isMandatory: false,
+    description: "User-editable based on injury severity.",
+  },
+  {
+    name: "Behavioural Issue",
+    defaultSeverity: "Low",
+    isMandatory: false,
+    description: "User-editable.",
+  },
+  {
     name: "Corporal Punishment",
     defaultSeverity: "Critical",
     isMandatory: true,
-    description: "MANDATORY CRITICAL: Non-downgradable by any role.",
+    description:
+      "MANDATORY CRITICAL (FR-5.2): Non-downgradable by any role.",
   },
   {
-    name: "Child Abuse",
-    defaultSeverity: "Critical",
-    isMandatory: true,
-    description: "MANDATORY CRITICAL: Strict statutory child protection protocol.",
+    name: "Health Problem",
+    defaultSeverity: "Medium",
+    isMandatory: false,
+    description: "User-editable based on medical attention required.",
   },
   {
     name: "POCSO",
@@ -78,10 +91,10 @@ const INCIDENT_TYPES = [
       "MANDATORY CRITICAL (FR-5.2): Non-downgradable by any role.",
   },
   {
-    name: "Neglect of Child",
+    name: "Unsubstantiated Claims",
     defaultSeverity: "High",
     isMandatory: false,
-    description: "High priority child care infraction.",
+    description: "User-editable according to verified investigation.",
   },
   {
     name: "Misconduct",
@@ -90,55 +103,7 @@ const INCIDENT_TYPES = [
     description: "User-editable based on nature of infraction.",
   },
   {
-    name: "Medical Emergency",
-    defaultSeverity: "High",
-    isMandatory: false,
-    description: "Immediate medical response required.",
-  },
-  {
-    name: "Transport",
-    defaultSeverity: "Medium",
-    isMandatory: false,
-    description: "Transport / vehicle-related incident.",
-  },
-  {
-    name: "First Aid",
-    defaultSeverity: "Low",
-    isMandatory: false,
-    description: "Minor injury requiring on-site first aid.",
-  },
-  {
-    name: "Fall of Child",
-    defaultSeverity: "Medium",
-    isMandatory: false,
-    description: "Physical fall or slip involving a student.",
-  },
-  {
     name: "Near Miss",
-    defaultSeverity: "Low",
-    isMandatory: false,
-    description: "Unplanned event that did not result in injury or damage.",
-  },
-  {
-    name: "Accident",
-    defaultSeverity: "Medium",
-    isMandatory: false,
-    description: "User-editable based on injury severity.",
-  },
-  {
-    name: "Health Problem",
-    defaultSeverity: "Medium",
-    isMandatory: false,
-    description: "User-editable based on medical attention required.",
-  },
-  {
-    name: "Unsubstantiated Claims",
-    defaultSeverity: "High",
-    isMandatory: false,
-    description: "User-editable according to verified investigation.",
-  },
-  {
-    name: "Behavioural Issue",
     defaultSeverity: "Low",
     isMandatory: false,
     description: "User-editable.",
@@ -153,7 +118,7 @@ const INCIDENT_TYPES = [
     name: "Other",
     defaultSeverity: "Medium",
     isMandatory: false,
-    description: "User-editable custom incident category.",
+    description: "User-editable.",
   },
 ];
 
@@ -165,7 +130,18 @@ const REPORTED_BY_OPTIONS = [
   "Others",
 ];
 
-const SUB_CATEGORIES = INCIDENT_TYPES.map((t) => t.name);
+const SUB_CATEGORIES = [
+  "Corporal Punishment",
+  "Child Abuse",
+  "Neglect of Child",
+  "Misconduct",
+  "Medical Emergency",
+  "Transport",
+  "First Aid",
+  "Near Miss",
+  "Fall of Child",
+  "Other",
+];
 
 const STAKEHOLDERS_OPTIONS = [
   "Academic Operation Manager",
@@ -267,7 +243,7 @@ export default function NewIncidentPage() {
           severity: z.string().min(1, "Severity is required"),
           incidentType: z.string().min(1, "Incident type is required"),
           otherIncidentType: z.string().optional(),
-          subCategory: z.string().optional(),
+          subCategory: z.string().min(1, "Sub-category is required"),
           otherSubCategory: z.string().optional(),
           date: z
             .string()
@@ -300,15 +276,25 @@ export default function NewIncidentPage() {
         .superRefine((data, ctx) => {
           if (
             (data.incidentType === "Other" ||
-              data.incidentType === "Other:" ||
-              data.subCategory === "Other" ||
-              data.subCategory === "Other:") &&
-            (!data.otherIncidentType && !data.otherSubCategory)
+              data.incidentType === "Other:") &&
+            !data.otherIncidentType?.trim()
           ) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,
               message: "Please specify the other incident type",
               path: ["otherIncidentType"],
+            });
+          }
+
+          if (
+            (data.subCategory === "Other" ||
+              data.subCategory === "Other:") &&
+            !data.otherSubCategory?.trim()
+          ) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: "Please specify the other sub-category",
+              path: ["otherSubCategory"],
             });
           }
 
@@ -576,10 +562,18 @@ export default function NewIncidentPage() {
       values.incidentType || values.subCategory || "Accident";
     if (
       (finalIncidentType === "Other" || finalIncidentType === "Other:") &&
-      (values.otherIncidentType || values.otherSubCategory)
+      values.otherIncidentType
     ) {
-      finalIncidentType =
-        values.otherIncidentType || values.otherSubCategory || "Other";
+      finalIncidentType = values.otherIncidentType || "Other";
+    }
+
+    // Resolve sub-category
+    let finalSubCategory = values.subCategory || "";
+    if (
+      (finalSubCategory === "Other" || finalSubCategory === "Other:") &&
+      values.otherSubCategory
+    ) {
+      finalSubCategory = values.otherSubCategory || "Other";
     }
 
     // Build canonical request payload matching specification:
@@ -588,7 +582,7 @@ export default function NewIncidentPage() {
       region: finalRegion,
       category: values.category || "Incident",
       severity: values.severity,
-      subCategory: finalIncidentType,
+      subCategory: finalSubCategory || finalIncidentType,
       incidentType: finalIncidentType,
       type: finalIncidentType,
       date: values.date || new Date().toISOString(),
@@ -724,19 +718,19 @@ export default function NewIncidentPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6 max-w-4xl mx-auto p-4 animate-in fade-in duration-500">
-      <header className="flex items-center gap-4">
+    <div className="flex flex-col gap-6 w-full min-w-0 max-w-4xl mx-auto py-4 px-2 sm:px-4 md:p-6 animate-in fade-in duration-500">
+      <header className="flex items-center gap-4 min-w-0">
         <Button
           variant="ghost"
           size="icon"
           asChild
-          className="hover:bg-gray-100 rounded-full"
+          className="hover:bg-gray-100 rounded-full shrink-0"
         >
           <Link href="/dashboard/incident">
             <ChevronLeft className="h-5 w-5" />
           </Link>
         </Button>
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 min-w-0">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Report New Incident
           </h1>
@@ -748,8 +742,8 @@ export default function NewIncidentPage() {
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-6">
-          <Card className="border-none shadow-md overflow-hidden">
-            <CardContent className="p-6 space-y-8">
+          <Card className="w-full min-w-0 border-none shadow-md overflow-hidden">
+            <CardContent className="p-4 sm:p-6 space-y-6 sm:space-y-8">
               {/* Admin Scope: Centre Selection (Central & National Head) */}
               {canSelectLocation && (
                 <div className="space-y-4 rounded-xl border border-blue-200/70 bg-blue-50/40 p-4">
@@ -767,8 +761,8 @@ export default function NewIncidentPage() {
                       render={({ field }) => {
                         const selectedCentre = centreOptions.find((c) => c.value === field.value);
                         return (
-                          <FormItem className="flex flex-col">
-                            <FormLabel className="flex items-center justify-between text-xs font-medium text-slate-800">
+                          <FormItem className="flex flex-col min-w-0 w-full">
+                            <FormLabel className="flex items-center justify-between gap-2 flex-wrap text-xs font-medium text-slate-800">
                               <span>Select Centre / School</span>
                               {isLoadingCentres && (
                                 <span className="text-[10px] text-muted-foreground flex items-center gap-1">
@@ -816,13 +810,13 @@ export default function NewIncidentPage() {
                   </h3>
                 </div>
 
-                <div className="grid gap-6 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
                   <FormField
                     control={form.control}
                     name="incidentType"
                     render={({ field }) => (
-                      <FormItem className="flex flex-col">
-                        <FormLabel className="flex items-center justify-between">
+                      <FormItem className="flex flex-col min-w-0 w-full">
+                        <FormLabel className="flex items-center justify-between gap-2 flex-wrap">
                           <span>Incident Type</span>
                           <span className="text-[11px] text-muted-foreground font-normal">
                             10 BRD Types
@@ -838,7 +832,6 @@ export default function NewIncidentPage() {
                           value={field.value}
                           onValueChange={(val) => {
                             field.onChange(val);
-                            form.setValue("subCategory", val);
                             const match = INCIDENT_TYPES.find((t) => t.name === val);
                             if (match?.defaultSeverity) {
                               const targetSev = match.isMandatory ? "Critical" : match.defaultSeverity;
@@ -850,6 +843,29 @@ export default function NewIncidentPage() {
                             }
                           }}
                           placeholder="Select incident type"
+                          width="w-full"
+                        />
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="subCategory"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-col min-w-0 w-full">
+                        <FormLabel className="flex items-center justify-between gap-2 flex-wrap">
+                          <span>Sub-Category</span>
+                        </FormLabel>
+                        <Combobox
+                          items={SUB_CATEGORIES.map((sub) => ({
+                            label: sub,
+                            value: sub,
+                          }))}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          placeholder="Select sub-category"
                           width="w-full"
                         />
                         <FormMessage />
@@ -932,8 +948,8 @@ export default function NewIncidentPage() {
                         : "Pick date & time";
 
                       return (
-                        <FormItem className="flex flex-col">
-                          <FormLabel className="flex items-center justify-between">
+                        <FormItem className="flex flex-col min-w-0 w-full">
+                          <FormLabel className="flex items-center justify-between gap-2 flex-wrap">
                             <span>Date & Time of Incident</span>
                             <span className="text-[11px] text-muted-foreground font-normal">
                               Combined Timestamp
@@ -945,7 +961,7 @@ export default function NewIncidentPage() {
                                 <Button
                                   variant={"outline"}
                                   className={cn(
-                                    "w-full pl-3 text-left font-normal h-10 justify-between border-input hover:bg-accent/50",
+                                    "w-full min-w-0 max-w-full pl-3 text-left font-normal h-10 justify-between border-input hover:bg-accent/50",
                                     !field.value && "text-muted-foreground"
                                   )}
                                 >
@@ -1066,10 +1082,27 @@ export default function NewIncidentPage() {
                       control={form.control}
                       name="otherIncidentType"
                       render={({ field }) => (
-                        <FormItem className="md:col-span-2">
+                        <FormItem className="min-w-0 w-full md:col-span-2">
                           <FormLabel>Specify Other Incident Type</FormLabel>
                           <FormControl>
                             <Input placeholder="Type incident type..." {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+
+                  {(form.watch("subCategory") === "Other" ||
+                    form.watch("subCategory") === "Other:") && (
+                    <FormField
+                      control={form.control}
+                      name="otherSubCategory"
+                      render={({ field }) => (
+                        <FormItem className="min-w-0 w-full md:col-span-2">
+                          <FormLabel>Specify Other Sub-Category</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Type sub-category..." {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -1081,8 +1114,8 @@ export default function NewIncidentPage() {
                     control={form.control}
                     name="severity"
                     render={({ field }) => (
-                      <FormItem className="flex flex-col">
-                        <FormLabel className="flex items-center justify-between">
+                      <FormItem className="flex flex-col min-w-0 w-full">
+                        <FormLabel className="flex items-center justify-between gap-2 flex-wrap">
                           <span>Severity Level</span>
                           {isMandatoryCritical && (
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 bg-red-100 px-1.5 py-0.5 rounded">
@@ -1118,8 +1151,8 @@ export default function NewIncidentPage() {
                     control={form.control}
                     name="reportedBy"
                     render={({ field }) => (
-                      <FormItem className="flex flex-col">
-                        <FormLabel className="flex items-center justify-between">
+                      <FormItem className="flex flex-col min-w-0 w-full">
+                        <FormLabel className="flex items-center justify-between gap-2 flex-wrap">
                           <span>Reported By</span>
                           <span className="text-[11px] text-muted-foreground font-normal">
                             (FR-03)
@@ -1144,8 +1177,8 @@ export default function NewIncidentPage() {
                     control={form.control}
                     name="stakeholders"
                     render={({ field }) => (
-                      <FormItem className="flex flex-col">
-                        <FormLabel className="flex items-center justify-between">
+                      <FormItem className="flex flex-col min-w-0 w-full">
+                        <FormLabel className="flex items-center justify-between gap-2 flex-wrap">
                           <span>Stakeholders</span>
                           {field.value && (
                             <span className="text-[11px] text-muted-foreground font-normal">
@@ -1169,9 +1202,9 @@ export default function NewIncidentPage() {
                   />
 
                   {isMandatoryCritical && (
-                    <div className="md:col-span-2 rounded-lg bg-red-50 border border-red-200 p-3.5 text-red-950 flex items-start gap-2.5 text-xs shadow-2xs">
+                    <div className="min-w-0 w-full md:col-span-2 rounded-lg bg-red-50 border border-red-200 p-3.5 text-red-950 flex items-start gap-2.5 text-xs shadow-2xs">
                       <Lock className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
-                      <div className="space-y-0.5">
+                      <div className="min-w-0 space-y-0.5">
                         <div className="font-bold text-red-900">
                           MANDATORY CRITICAL (Child Safety Protocol)
                         </div>
@@ -1188,7 +1221,7 @@ export default function NewIncidentPage() {
                   {selectedSeverity && currentEscalation && (
                     <div
                       className={cn(
-                        "rounded-xl p-4 border transition-all duration-300 md:col-span-2 shadow-xs",
+                        "min-w-0 w-full rounded-xl p-4 border transition-all duration-300 md:col-span-2 shadow-xs",
                         selectedSeverity === "Critical"
                           ? "bg-red-50/80 border-red-200 text-red-950"
                           : selectedSeverity === "High"
@@ -1217,7 +1250,7 @@ export default function NewIncidentPage() {
                             <Clock className="h-5 w-5" />
                           )}
                         </div>
-                        <div className="flex-1 space-y-1">
+                        <div className="flex-1 min-w-0 space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
                               Escalation Rule & SLA Protocol
@@ -1265,12 +1298,12 @@ export default function NewIncidentPage() {
                   </h3>
                 </div>
 
-                <div className="grid gap-6 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
                   <FormField
                     control={form.control}
                     name="briefDescription"
                     render={({ field }) => (
-                      <FormItem className="md:col-span-2">
+                      <FormItem className="min-w-0 w-full md:col-span-2">
                         <FormLabel>Brief Description</FormLabel>
                         <FormControl>
                           <Textarea
@@ -1288,7 +1321,7 @@ export default function NewIncidentPage() {
                     control={form.control}
                     name="immediateActionTaken"
                     render={({ field }) => (
-                      <FormItem className="md:col-span-2">
+                      <FormItem className="min-w-0 w-full md:col-span-2">
                         <FormLabel>Immediate Action Taken</FormLabel>
                         <FormControl>
                           <Textarea
@@ -1306,7 +1339,7 @@ export default function NewIncidentPage() {
                     control={form.control}
                     name="pendingAction"
                     render={({ field }) => (
-                      <FormItem className="md:col-span-2">
+                      <FormItem className="min-w-0 w-full md:col-span-2">
                         <FormLabel>Pending Action (Optional)</FormLabel>
                         <FormControl>
                           <Textarea
@@ -1331,13 +1364,13 @@ export default function NewIncidentPage() {
                   </h3>
                 </div>
 
-                <div className="grid gap-6 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
                   <FormField
                     control={form.control}
                     name="status"
                     render={({ field }) => (
-                      <FormItem className="flex flex-col md:col-span-2">
-                        <FormLabel className="flex items-center justify-between">
+                      <FormItem className="flex flex-col min-w-0 w-full md:col-span-2">
+                        <FormLabel className="flex items-center justify-between gap-2 flex-wrap">
                           <span>Status</span>
                           {!canCloseCurrentIncident && (
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-md">
@@ -1389,8 +1422,8 @@ export default function NewIncidentPage() {
                     render={({ field }) => {
                       const isClosed = form.watch("status") === "Closed";
                       return (
-                        <FormItem className="md:col-span-2">
-                          <FormLabel className="flex items-center justify-between">
+                        <FormItem className="min-w-0 w-full md:col-span-2">
+                          <FormLabel className="flex items-center justify-between gap-2 flex-wrap">
                             <span className="flex items-center gap-1">
                               Closing Remarks{" "}
                               {isClosed ? (
@@ -1429,18 +1462,18 @@ export default function NewIncidentPage() {
                 </div>
               </div>
 
-              <div className="pt-6 flex flex-col-reverse sm:flex-row justify-end gap-3 border-t">
+              <div className="pt-6 flex flex-col-reverse sm:flex-row sm:flex-wrap justify-end gap-3 border-t min-w-0">
                 <Button
                   variant="outline"
                   type="button"
                   asChild
-                  className="w-full sm:w-auto px-8 cursor-pointer active:scale-[0.99]"
+                  className="w-full sm:w-auto px-6 sm:px-8 cursor-pointer active:scale-[0.99]"
                 >
                   <Link href="/dashboard/incident">Cancel</Link>
                 </Button>
                 <Button
                   type="submit"
-                  className="w-full sm:w-auto px-10 bg-primary hover:bg-primary/90 text-white font-semibold cursor-pointer shadow-xs active:scale-[0.99]"
+                  className="w-full sm:w-auto px-6 sm:px-10 bg-primary hover:bg-primary/90 text-white font-semibold cursor-pointer shadow-xs active:scale-[0.99]"
                   disabled={mutation.isPending}
                 >
                   {mutation.isPending ? (

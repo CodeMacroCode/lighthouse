@@ -396,7 +396,7 @@ export function Combobox({
           disabled={disabled}
           className={cn(
             width,
-            "justify-between overflow-hidden",
+            "justify-between min-w-0 max-w-full overflow-hidden",
             multiple &&
               showBadges &&
               selectedValues.length > 0 &&
@@ -406,7 +406,7 @@ export function Combobox({
             className
           )}
         >
-          <div className="flex flex-wrap gap-1 flex-1 overflow-hidden">
+          <div className="flex flex-wrap gap-1 flex-1 min-w-0 overflow-hidden">
             {multiple &&
             showBadges &&
             visibleBadges.length > 0 &&
