@@ -54,11 +54,22 @@ import {
 } from "lucide-react";
 import { GiGps, GiReceiveMoney } from "react-icons/gi";
 import Image from "next/image";
-import { MdDriveEta, MdDriveFileMoveRtl, MdOutlineLocalPolice } from "react-icons/md";
+import {
+  MdDriveEta,
+  MdDriveFileMoveRtl,
+  MdOutlineLocalPolice,
+} from "react-icons/md";
 import { LiaMoneyBillAlt } from "react-icons/lia";
 import { PREK_ROLES, PrekRole, normalizePrekRole } from "@/constants/roles";
 
-type UserRole = PrekRole | "superAdmin" | "school" | "branchGroup" | "branch" | "parent" | null;
+type UserRole =
+  | PrekRole
+  | "superAdmin"
+  | "school"
+  | "branchGroup"
+  | "branch"
+  | "parent"
+  | null;
 
 // Icon mapping for menu items
 const iconMap: Record<string, any> = {
@@ -78,16 +89,16 @@ const iconMap: Record<string, any> = {
   "Regional Head": Users,
   "Business Manager (BM)": School,
   "Business Manager": School,
-  "Area Operations Manager (AOM)": Users,
-  "Area Operations Manager": Users,
+  "Academic Operations Manager (AOM)": Users,
+  "Academic Operations Manager": Users,
   "Parents Master": Users,
   "Driver Approve": UserCheck,
   "Student Approve": UserCheck,
   "Supervisor Approve": UserCheck,
-  "Device": Smartphone,
+  Device: Smartphone,
   "Read Device": Smartphone,
   Devices: Smartphone,
-  "Group": Group,
+  Group: Group,
   Notification: Bell,
   "Status Report": FileBarChart,
   "Distance Report": Route,
@@ -108,22 +119,22 @@ const iconMap: Record<string, any> = {
   Billing: LiaMoneyBillAlt,
   Driver: MdDriveEta,
   "Ticket Types": Ticket,
-  "Incident": ShieldAlert,
+  Incident: ShieldAlert,
   "Safety and Audit": Shield,
   "Analytics Dashboard": LayoutDashboard,
   "Audit Trail": History,
   "Audit Logs": History,
   "User Management": Users,
-  "Users": Users,
-  "Zone": Globe,
-  "Cluster": Layers,
+  Users: Users,
+  Zone: Globe,
+  Cluster: Layers,
   "School Master": School,
 };
 
 // Access permission mapping for Master section
 const masterAccessMap: Record<string, string> = {
-  "Routes": "route",
-  "Geofence": "geofence",
+  Routes: "route",
+  Geofence: "geofence",
   "Driver Approve": "driver",
 };
 
@@ -182,9 +193,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               { title: "Incident", url: "/dashboard/incident" },
               { title: "Audit Trail", url: "/dashboard/audit-logs" },
             ];
-          } else if (normalized === PREK_ROLES.NATIONAL_HEAD || role === "school") {
+          } else if (
+            normalized === PREK_ROLES.NATIONAL_HEAD ||
+            role === "school"
+          ) {
             return [
               { title: "Analytics Dashboard", url: "/dashboard/analytics" },
+              { title: "User Management", url: "/dashboard/users" },
               { title: "Zone", url: "/dashboard/zone" },
               { title: "Cluster", url: "/dashboard/cluster" },
               { title: "School Master", url: "/dashboard/school-master" },
@@ -208,21 +223,19 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           } else if (normalized === PREK_ROLES.AOM || role === "parent") {
             return [
               { title: "School Master", url: "/dashboard/school-master" },
-              { title: "Incident", url: "/dashboard/incident" }
+              { title: "Incident", url: "/dashboard/incident" },
             ];
           }
           return [
             { title: "School Master", url: "/dashboard/school-master" },
-            { title: "Incident", url: "/dashboard/incident" }
+            { title: "Incident", url: "/dashboard/incident" },
           ];
         default:
           return [];
       }
     },
-    []
+    [],
   );
-
-
 
   const sidebarData = React.useMemo(() => {
     if (!activeSection || !userRole) return [];
@@ -232,18 +245,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     // Apply access filtering for school and branchGroup roles
     if ((userRole === "school" || userRole === "branchGroup") && access) {
       if (activeSection === "Master") {
-        items = items.filter(item => {
+        items = items.filter((item) => {
           const accessKey = masterAccessMap[item.title];
           // If no mapping, always show (e.g., Device, Business Manager)
           if (!accessKey) return true;
-          return access.master?.[accessKey as keyof typeof access.master] === true;
+          return (
+            access.master?.[accessKey as keyof typeof access.master] === true
+          );
         });
       } else if (activeSection === "Reports") {
-        items = items.filter(item => {
+        items = items.filter((item) => {
           const accessKey = reportAccessMap[item.title];
           // If no mapping, always show (e.g., Distance Report)
           if (!accessKey) return true;
-          return access.reports?.[accessKey as keyof typeof access.reports] === true;
+          return (
+            access.reports?.[accessKey as keyof typeof access.reports] === true
+          );
         });
       }
     }
@@ -254,7 +271,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const filteredData = React.useMemo(() => {
     if (!searchQuery.trim()) return sidebarData;
     return sidebarData.filter((item) =>
-      item.title.toLowerCase().includes(searchQuery.toLowerCase())
+      item.title.toLowerCase().includes(searchQuery.toLowerCase()),
     );
   }, [sidebarData, searchQuery]);
 
@@ -279,7 +296,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         }
       });
     },
-    [router, isMobile, setOpenMobile]
+    [router, isMobile, setOpenMobile],
   );
 
   const isCollapsed = state === "collapsed";
@@ -383,9 +400,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                             tooltip={item.title}
                             className={`
                               group/button relative transition-all duration-200 rounded-lg h-10 px-3
-                              ${isActive
-                                ? "bg-white/10 text-white font-semibold shadow-xs border border-white/10 before:absolute before:left-0 before:top-2 before:bottom-2 before:w-1 before:bg-amber-400 before:rounded-r"
-                                : "text-slate-400 hover:text-white hover:bg-white/5 font-medium"
+                              ${
+                                isActive
+                                  ? "bg-white/10 text-white font-semibold shadow-xs border border-white/10 before:absolute before:left-0 before:top-2 before:bottom-2 before:w-1 before:bg-amber-400 before:rounded-r"
+                                  : "text-slate-400 hover:text-white hover:bg-white/5 font-medium"
                               }
                               group-data-[collapsible=icon]:h-10 group-data-[collapsible=icon]:w-10
                               group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:mb-1.5

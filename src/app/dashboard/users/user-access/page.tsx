@@ -28,8 +28,17 @@ import { useSchoolData } from "@/hooks/useSchoolData";
 import { useBranchData } from "@/hooks/useBranchData";
 import { useExport } from "@/hooks/useExport";
 import { api } from "@/services/apiService";
-import { userService } from "@/services/api/userService";
+import { userService, PreKUser } from "@/services/api/userService";
+import { BulkImportRSOModal } from "@/components/users/BulkImportRSOModal";
 import { zoneService, ZoneItem } from "@/services/api/zoneService";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   type ColumnDef,
@@ -37,7 +46,7 @@ import {
   useReactTable,
   getCoreRowModel,
 } from "@tanstack/react-table";
-import { ChevronDown, X, Edit, Trash2, EyeOff, Eye, LogIn, AlertCircle, Plus } from "lucide-react";
+import { ChevronDown, X, Edit, Trash2, EyeOff, Eye, LogIn, AlertCircle, Plus, Loader2 } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import SearchComponent from "@/components/ui/SearchOnlydata";
 import { Combobox } from "@/components/ui/combobox";
@@ -425,6 +434,7 @@ export default function UserAccessPage() {
   const router = useRouter();
   const { login: authLogin } = useAuthStore();
   const user = useAuthStore((state) => state.decodedToken);
+  const { exportToPDF, exportToExcel } = useExport();
   const normalizedRole = normalizePrekRole(user?.role);
   const isCentral =
     normalizedRole === PREK_ROLES.CENTRAL ||
@@ -463,13 +473,21 @@ export default function UserAccessPage() {
   const [showAddPassword, setShowAddPassword] = useState(false);
   const [showEditPassword, setShowEditPassword] = useState(false);
 
-  const [editZone, setEditZone] = useState("");
+  const [editZones, setEditZones] = useState<string[]>([]);
+  const [selectedNationalHead, setSelectedNationalHead] = useState<string>("");
+  const [editNationalHead, setEditNationalHead] = useState<string>("");
+  const [selectedNationalHeadFilter, setSelectedNationalHeadFilter] = useState<string>("all");
+  const [selectedZoneFilter, setSelectedZoneFilter] = useState<string>("all");
+  const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>("all");
   const [availableZones, setAvailableZones] = useState<ZoneItem[]>([]);
   const [isLoadingZones, setIsLoadingZones] = useState(false);
   const zonesLoadedRef = useRef(false);
+  const [nationalHeads, setNationalHeads] = useState<PreKUser[]>([]);
+  const [isLoadingNationalHeads, setIsLoadingNationalHeads] = useState(false);
+  const nationalHeadsLoadedRef = useRef(false);
 
-  const fetchZonesOnDemand = useCallback(async () => {
-    if (zonesLoadedRef.current || isLoadingZones) return;
+  const fetchZonesOnDemand = useCallback(async (force = false) => {
+    if ((!force && zonesLoadedRef.current) || isLoadingZones) return;
     setIsLoadingZones(true);
     try {
       const res = await zoneService.getZones({ isActive: true });
@@ -484,6 +502,26 @@ export default function UserAccessPage() {
     }
   }, [isLoadingZones]);
 
+  const fetchNationalHeadsOnDemand = useCallback(async (force = false) => {
+    if (!isCentral || (!force && nationalHeadsLoadedRef.current) || isLoadingNationalHeads) return;
+    setIsLoadingNationalHeads(true);
+    try {
+      const res = await userService.getUsers({ role: "National Head", status: "active" });
+      const list = res?.data || (res as any)?.users || (Array.isArray(res) ? res : []);
+      if (Array.isArray(list)) {
+        const activeList = list.filter(
+          (u: PreKUser) => u.isActive !== false && u.status !== "inactive"
+        );
+        setNationalHeads(activeList);
+        nationalHeadsLoadedRef.current = true;
+      }
+    } catch (err) {
+      console.warn("Could not load National Heads:", err);
+    } finally {
+      setIsLoadingNationalHeads(false);
+    }
+  }, [isCentral, isLoadingNationalHeads]);
+
   // Form state for adding new RSO
   const initialAddForm = {
     branchGroupName: "",
@@ -494,6 +532,7 @@ export default function UserAccessPage() {
     mobileNo: "",
   };
   const [addForm, setAddForm] = useState(initialAddForm);
+  const [selectedZones, setSelectedZones] = useState<string[]>([]);
   const [addFormErrors, setAddFormErrors] = useState<Record<string, string>>({});
   const [addFormServerError, setAddFormServerError] = useState<string | null>(null);
 
@@ -519,17 +558,16 @@ export default function UserAccessPage() {
       value: z.name,
       label: `${z.name} ${z.code ? `(${z.code})` : ""}`.trim(),
     }));
-    if (
-      editZone &&
-      !list.some((i) => i.value.toLowerCase() === editZone.toLowerCase())
-    ) {
-      list.unshift({
-        value: editZone,
-        label: editZone,
-      });
-    }
+    editZones.forEach((ez) => {
+      if (ez && !list.some((i) => i.value.toLowerCase() === ez.toLowerCase())) {
+        list.unshift({
+          value: ez,
+          label: ez,
+        });
+      }
+    });
     return list;
-  }, [availableZones, editZone]);
+  }, [availableZones, editZones]);
 
   const handleAddInputChange = (field: keyof typeof initialAddForm, value: string) => {
     setAddForm((prev) => ({ ...prev, [field]: value }));
@@ -598,22 +636,42 @@ export default function UserAccessPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const uRes: any = await userService.getUsers({ role: "RSO" });
+      const params: any = { role: "RSO" };
+      if (selectedNationalHeadFilter !== "all") {
+        params.nationalHead = selectedNationalHeadFilter;
+      }
+      if (selectedZoneFilter !== "all") {
+        params.zone = selectedZoneFilter;
+      }
+      if (selectedStatusFilter !== "all") {
+        params.status = selectedStatusFilter;
+      }
+      const uRes: any = await userService.getUsers(params);
       const list = uRes?.data || uRes?.users || (Array.isArray(uRes) ? uRes : []);
       if (Array.isArray(list)) {
-        const mapped = list.map((u: any) => ({
-          ...u,
-          _id: u._id || u.id,
-          name: u.name || u.username,
-          branchGroupName: u.zone || u.branchGroupName || "N/A",
-          regionHeadName: u.name || u.regionHeadName || "N/A",
-          zone: u.zone || u.branchGroupName || "N/A",
-          mobileNo: u.mobileNo || u.phone || "N/A",
-          email: u.email || "N/A",
-          isActive: u.isActive !== undefined ? u.isActive : (u.Active ?? true),
-          Active: u.isActive !== undefined ? u.isActive : (u.Active ?? true),
-          branches: u.centres || u.branches || [],
-        }));
+        const mapped = list.map((u: any) => {
+          const normalizedZones =
+            Array.isArray(u.zones) && u.zones.length > 0
+              ? u.zones
+              : u.zone
+                ? [u.zone]
+                : [];
+          return {
+            ...u,
+            _id: u._id || u.id,
+            name: u.name || u.username,
+            zones: normalizedZones,
+            branchGroupName: normalizedZones.length > 0 ? normalizedZones.join(", ") : (u.branchGroupName || "N/A"),
+            regionHeadName: u.name || u.regionHeadName || "N/A",
+            zone: normalizedZones.length > 0 ? normalizedZones.join(", ") : (u.branchGroupName || "N/A"),
+            nationalHead: u.nationalHead || null,
+            mobileNo: u.mobileNo || u.phone || "N/A",
+            email: u.email || "N/A",
+            isActive: u.isActive !== undefined ? u.isActive : (u.Active ?? true),
+            Active: u.isActive !== undefined ? u.isActive : (u.Active ?? true),
+            branches: u.centres || u.branches || [],
+          };
+        });
         setBranchGroupsData(mapped);
         setFilteredData(mapped);
         return;
@@ -625,7 +683,7 @@ export default function UserAccessPage() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [selectedNationalHeadFilter, selectedZoneFilter, selectedStatusFilter]);
 
   useEffect(() => {
     fetchBranchGroups();
@@ -643,6 +701,8 @@ export default function UserAccessPage() {
           item.username?.toLowerCase().includes(searchTerm) ||
           item.name?.toLowerCase().includes(searchTerm) ||
           item.zone?.toLowerCase().includes(searchTerm) ||
+          (Array.isArray(item.zones) && item.zones.some((z: string) => z.toLowerCase().includes(searchTerm))) ||
+          item.nationalHead?.name?.toLowerCase().includes(searchTerm) ||
           item.email?.toLowerCase().includes(searchTerm) ||
           item.branchGroupName?.toLowerCase().includes(searchTerm) ||
           item.regionHeadName?.toLowerCase().includes(searchTerm) ||
@@ -665,22 +725,32 @@ export default function UserAccessPage() {
       if (!isCentral) {
         throw new Error("Access Restricted: Only Central administrators have authority for user administration.");
       }
+      const zonesArr =
+        Array.isArray(newBranchGroup.zones) && newBranchGroup.zones.length > 0
+          ? newBranchGroup.zones
+          : newBranchGroup.zone
+            ? [newBranchGroup.zone]
+            : [];
       return await userService.createUser({
+        ...newBranchGroup,
         name: newBranchGroup.name || newBranchGroup.regionHeadName || newBranchGroup.username,
         username: newBranchGroup.username,
         password: newBranchGroup.password,
         email: newBranchGroup.email,
         phone: newBranchGroup.mobileNo,
         role: "RSO",
-        zone: newBranchGroup.zone || newBranchGroup.branchGroupName,
+        zones: zonesArr,
+        zone: zonesArr[0] || newBranchGroup.zone || newBranchGroup.branchGroupName,
+        nationalHead: newBranchGroup.nationalHead || null,
         centres: newBranchGroup.branches || [],
-        ...newBranchGroup,
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["branchGroups"] });
       setIsAddDialogOpen(false);
       setAddForm(initialAddForm);
+      setSelectedZones([]);
+      setSelectedNationalHead("");
       setAddFormErrors({});
       setAddFormServerError(null);
       setSelectedBranches([]);
@@ -704,14 +774,22 @@ export default function UserAccessPage() {
       if (!isCentral) {
         throw new Error("Access Restricted: Only Central administrators have authority for user administration.");
       }
+      const zonesArr =
+        Array.isArray(data.zones) && data.zones.length > 0
+          ? data.zones
+          : data.zone
+            ? [data.zone]
+            : [];
       return await userService.updateUser(id, {
+        ...data,
         name: data.name || data.regionHeadName || data.username,
         username: data.username,
         password: data.password,
         email: data.email,
         phone: data.mobileNo,
-        zone: data.branchGroupName,
-        ...data,
+        zones: zonesArr,
+        zone: zonesArr[0] || data.zone || data.branchGroupName,
+        nationalHead: data.nationalHead || null,
       });
     },
     onSuccess: () => {
@@ -853,8 +931,13 @@ export default function UserAccessPage() {
     const errors: Record<string, string> = {};
 
     // Zone
-    if (!addForm.branchGroupName.trim()) {
-      errors.branchGroupName = "Zone is required";
+    if (selectedZones.length === 0 && !addForm.branchGroupName.trim()) {
+      errors.branchGroupName = "At least one zone is required";
+    }
+
+    // National Head
+    if (isCentral && !selectedNationalHead) {
+      errors.nationalHead = "National Head is required";
     }
 
     // Regional Safety Officer Name
@@ -925,10 +1008,12 @@ export default function UserAccessPage() {
       mobileNo: addForm.mobileNo.trim(),
       email: addForm.email.trim().toLowerCase(),
       schoolId: selectedSchool,
-      branchGroupName: addForm.branchGroupName.trim(),
+      branchGroupName: selectedZones.length > 0 ? selectedZones.join(", ") : addForm.branchGroupName.trim(),
       regionHeadName: addForm.regionHeadName.trim(),
       name: addForm.regionHeadName.trim(),
-      zone: addForm.branchGroupName.trim(),
+      zone: selectedZones.length > 0 ? selectedZones[0] : addForm.branchGroupName.trim(),
+      zones: selectedZones.length > 0 ? selectedZones : (addForm.branchGroupName.trim() ? [addForm.branchGroupName.trim()] : []),
+      nationalHead: selectedNationalHead || null,
       AssignedBranch: selectedBranches,
       branches: selectedBranches,
     };
@@ -953,21 +1038,28 @@ export default function UserAccessPage() {
     }
     if (!editTarget) return;
     const formData = new FormData(e.currentTarget);
-    const selectedRegion = editZone.trim() || ((formData.get("branchGroupName") as string)?.trim());
-    if (!selectedRegion) {
-      toast.error("Please select a Zone");
+    const selectedZonesList = editZones.filter((z) => z.trim() !== "");
+    if (selectedZonesList.length === 0) {
+      toast.error("Please select at least one Zone");
       return;
     }
+    if (isCentral && !editNationalHead) {
+      toast.error("Please select a National Head");
+      return;
+    }
+    const joinedZones = selectedZonesList.join(", ");
     const updatedBranchGroup = {
       username: (formData.get("username") as string)?.trim(),
       password: formData.get("password") as string,
       mobileNo: (formData.get("mobileNo") as string)?.trim(),
       email: (formData.get("email") as string)?.trim().toLowerCase(),
       schoolId: editSelectedSchool || editTarget.schoolId?._id,
-      branchGroupName: selectedRegion,
+      branchGroupName: joinedZones,
       regionHeadName: (formData.get("regionHeadName") as string)?.trim(),
       name: (formData.get("regionHeadName") as string)?.trim(),
-      zone: selectedRegion,
+      zone: selectedZonesList[0],
+      zones: selectedZonesList,
+      nationalHead: editNationalHead || null,
       AssignedBranch: editSelectedBranches,
       branches: editSelectedBranches,
     };
@@ -989,6 +1081,8 @@ export default function UserAccessPage() {
   useEffect(() => {
     if (!isAddDialogOpen) {
       setAddForm(initialAddForm);
+      setSelectedZones([]);
+      setSelectedNationalHead("");
       setAddFormErrors({});
       setAddFormServerError(null);
       setSelectedBranches([]);
@@ -996,8 +1090,9 @@ export default function UserAccessPage() {
       setShowAddPassword(false);
     } else {
       fetchZonesOnDemand();
+      fetchNationalHeadsOnDemand();
     }
-  }, [isAddDialogOpen, fetchZonesOnDemand]);
+  }, [isAddDialogOpen, fetchZonesOnDemand, fetchNationalHeadsOnDemand]);
 
   useEffect(() => {
     if (editTarget && isEditDialogOpen) {
@@ -1007,17 +1102,32 @@ export default function UserAccessPage() {
           : []
       );
       setEditSelectedSchool(editTarget.schoolId?._id || null);
-      setEditZone(editTarget.branchGroupName || editTarget.zone || "");
+      const targetZones = Array.isArray((editTarget as any).zones) && (editTarget as any).zones.length > 0
+        ? (editTarget as any).zones
+        : (editTarget.zone || editTarget.branchGroupName || "")
+            .split(",")
+            .map((z: string) => z.trim())
+            .filter((z: string) => z && z !== "N/A");
+      setEditZones(targetZones);
+      const nhVal =
+        typeof editTarget.nationalHead === "object" && editTarget.nationalHead !== null
+          ? editTarget.nationalHead._id || editTarget.nationalHead.id || ""
+          : typeof editTarget.nationalHead === "string"
+            ? editTarget.nationalHead
+            : "";
+      setEditNationalHead(nhVal);
       fetchZonesOnDemand();
+      fetchNationalHeadsOnDemand();
     }
-  }, [editTarget, isEditDialogOpen, fetchZonesOnDemand]);
+  }, [editTarget, isEditDialogOpen, fetchZonesOnDemand, fetchNationalHeadsOnDemand]);
 
   useEffect(() => {
     if (!isEditDialogOpen) {
       setEditSelectedBranches([]);
       setEditSelectedSchool(null);
       setEditTarget(null);
-      setEditZone("");
+      setEditZones([]);
+      setEditNationalHead("");
     }
   }, [isEditDialogOpen]);
 
@@ -1038,39 +1148,61 @@ export default function UserAccessPage() {
         header: "Zone",
         accessorFn: (row: BranchGroupAccess) => ({
           type: "custom",
-          render: () => (
-            <div className="flex items-center gap-2 w-full">
-              <span className="font-semibold text-slate-900 whitespace-normal break-words flex-1 leading-snug">
-                {row.zone || row.branchGroupName || "N/A"}
-              </span>
-              {isCentral && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleLoginAs(row.username, row.password, row._id);
-                      }}
-                      disabled={loginAsLoading === row._id}
-                      className="flex-shrink-0 w-7 h-7 rounded-full bg-gray-200/80 hover:bg-gray-300 dark:bg-gray-600/60 dark:hover:bg-gray-500 flex items-center justify-center transition-colors duration-200 cursor-pointer shadow-sm hover:shadow-md"
-                    >
-                      {loginAsLoading === row._id ? (
-                        <div className="w-3.5 h-3.5 border-2 border-gray-400 border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
-                      ) : (
-                        <LogIn className="w-4 h-4 text-gray-600 dark:text-gray-300" />
-                      )}
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right">
-                    Login as {row.name || row.zone || row.username}
-                  </TooltipContent>
-                </Tooltip>
-              )}
-            </div>
-          ),
+          render: () => {
+            const rowZones: string[] =
+              Array.isArray(row.zones) && row.zones.length > 0
+                ? row.zones
+                : row.zone && row.zone !== "N/A"
+                  ? row.zone.split(",").map((z: string) => z.trim()).filter(Boolean)
+                  : row.branchGroupName && row.branchGroupName !== "N/A"
+                    ? row.branchGroupName.split(",").map((z: string) => z.trim()).filter(Boolean)
+                    : [];
+            return (
+              <div className="flex items-center gap-2 w-full">
+                <div className="flex flex-wrap gap-1 flex-1 min-w-0">
+                  {rowZones.length > 0 ? (
+                    rowZones.map((z) => (
+                      <Badge
+                        key={z}
+                        variant="secondary"
+                        className="text-xs font-medium px-2 py-0.5 bg-slate-100 text-slate-800 border border-slate-200"
+                      >
+                        {z}
+                      </Badge>
+                    ))
+                  ) : (
+                    <span className="font-semibold text-slate-500">N/A</span>
+                  )}
+                </div>
+                {isCentral && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleLoginAs(row.username, row.password, row._id);
+                        }}
+                        disabled={loginAsLoading === row._id}
+                        className="flex-shrink-0 w-7 h-7 rounded-full bg-gray-200/80 hover:bg-gray-300 dark:bg-gray-600/60 dark:hover:bg-gray-500 flex items-center justify-center transition-colors duration-200 cursor-pointer shadow-sm hover:shadow-md"
+                      >
+                        {loginAsLoading === row._id ? (
+                          <div className="w-3.5 h-3.5 border-2 border-gray-400 border-t-transparent rounded-full animate-spin motion-reduce:animate-none" />
+                        ) : (
+                          <LogIn className="w-4 h-4 text-gray-600 dark:text-gray-300" />
+                        )}
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">
+                      Login as {row.name || row.zone || row.username}
+                    </TooltipContent>
+                  </Tooltip>
+                )}
+              </div>
+            );
+          },
         }),
-        meta: { flex: 1.2, minWidth: 180, maxWidth: 280 },
+        meta: { flex: 1.3, minWidth: 200, maxWidth: 320 },
       },
       {
         header: "Regional Safety Officer (RSO)",
@@ -1079,8 +1211,27 @@ export default function UserAccessPage() {
           value: row.name || row.regionHeadName || "N/A",
           render: () => row.name || row.regionHeadName || "N/A",
         }),
-        meta: { flex: 1.3, minWidth: 260, maxWidth: 360 },
+        meta: { flex: 1.3, minWidth: 220, maxWidth: 340 },
       },
+      ...(isCentral
+        ? [
+            {
+              header: "National Head",
+              accessorFn: (row: BranchGroupAccess) => ({
+                type: "text",
+                value:
+                  typeof row.nationalHead === "object" && row.nationalHead !== null
+                    ? row.nationalHead.name || row.nationalHead.username || "—"
+                    : "—",
+                render: () =>
+                  typeof row.nationalHead === "object" && row.nationalHead !== null
+                    ? row.nationalHead.name || row.nationalHead.username || "—"
+                    : "—",
+              }),
+              meta: { flex: 1.1, minWidth: 160, maxWidth: 240 },
+            },
+          ]
+        : []),
       {
         header: "Email",
         accessorFn: (row: BranchGroupAccess) => ({
@@ -1206,8 +1357,22 @@ export default function UserAccessPage() {
                       label: "Edit",
                       onClick: () => {
                         setEditTarget(row);
-                        setEditZone(row.branchGroupName || row.zone || "");
+                        const rowZones = Array.isArray((row as any).zones) && (row as any).zones.length > 0
+                          ? (row as any).zones
+                          : (row.zone || row.branchGroupName || "")
+                              .split(",")
+                              .map((z: string) => z.trim())
+                              .filter((z: string) => z && z !== "N/A");
+                        setEditZones(rowZones);
+                        const nhId =
+                          typeof row.nationalHead === "object" && row.nationalHead !== null
+                            ? row.nationalHead._id || row.nationalHead.id || ""
+                            : typeof row.nationalHead === "string"
+                              ? row.nationalHead
+                              : "";
+                        setEditNationalHead(nhId);
                         fetchZonesOnDemand();
+                        fetchNationalHeadsOnDemand();
                         setIsEditDialogOpen(true);
                       },
                       className:
@@ -1298,8 +1463,8 @@ export default function UserAccessPage() {
         </div>
       )}
 
-      <header className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-        <section className="flex flex-wrap items-center gap-2 sm:gap-3">
+      <header className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+        <section className="flex flex-wrap items-center gap-2">
           <SearchComponent
             data={branchGroupsData}
             displayKey={[
@@ -1312,7 +1477,7 @@ export default function UserAccessPage() {
               "mobileNo",
             ]}
             onResults={handleSearchResults}
-            className="w-full sm:w-[240px] md:w-[300px]"
+            className="w-full sm:w-[200px] lg:w-[220px]"
           />
           <ColumnVisibilitySelector
             columns={table.getAllColumns()}
@@ -1321,21 +1486,195 @@ export default function UserAccessPage() {
             buttonVariant="outline"
             buttonSize="default"
           />
-        </section>
-
-        {isCentral && (
-          <Dialog
-            open={isAddDialogOpen}
+          {isCentral && (
+            <Select
+              value={selectedNationalHeadFilter}
+              onValueChange={(val) => setSelectedNationalHeadFilter(val)}
+              onOpenChange={(open) => {
+                if (open) fetchNationalHeadsOnDemand(true);
+              }}
+            >
+              <SelectTrigger className="w-full sm:w-[170px] bg-white h-9">
+                <SelectValue placeholder="All National Heads" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All National Heads</SelectItem>
+                {isLoadingNationalHeads ? (
+                  <div className="flex items-center justify-center gap-2 py-3 text-xs text-slate-500">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Loading National Heads...
+                  </div>
+                ) : (
+                  nationalHeads.map((nh) => {
+                    const nhId = nh._id || nh.id || "";
+                    if (!nhId) return null;
+                    return (
+                      <SelectItem key={nhId} value={nhId}>
+                        {nh.name || nh.username}
+                      </SelectItem>
+                    );
+                  })
+                )}
+                <SelectItem value="unassigned">Unassigned</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+          <Select
+            value={selectedZoneFilter}
+            onValueChange={(val) => setSelectedZoneFilter(val)}
             onOpenChange={(open) => {
-              setIsAddDialogOpen(open);
-              if (open) fetchZonesOnDemand();
+              if (open) fetchZonesOnDemand(true);
             }}
           >
-            <DialogTrigger asChild>
-              <Button variant="default" className="text-white cursor-pointer gap-2">
-                <Plus className="h-4 w-4" /> Add Regional Safety Officer
-              </Button>
-            </DialogTrigger>
+            <SelectTrigger className="w-full sm:w-[140px] bg-white h-9">
+              <SelectValue placeholder="All Zones" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Zones</SelectItem>
+              {isLoadingZones ? (
+                <div className="flex items-center justify-center gap-2 py-3 text-xs text-slate-500">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Loading Zones...
+                </div>
+              ) : (
+                availableZones.map((z) => (
+                  <SelectItem key={z._id || z.name} value={z.name}>
+                    {z.name} {z.code ? `(${z.code})` : ""}
+                  </SelectItem>
+                ))
+              )}
+            </SelectContent>
+          </Select>
+          <Select
+            value={selectedStatusFilter}
+            onValueChange={(val) => setSelectedStatusFilter(val)}
+          >
+            <SelectTrigger className="w-full sm:w-[135px] bg-white h-9">
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="inactive">Inactive</SelectItem>
+              <SelectItem value="locked">Locked</SelectItem>
+            </SelectContent>
+          </Select>
+          {(selectedNationalHeadFilter !== "all" ||
+            selectedZoneFilter !== "all" ||
+            selectedStatusFilter !== "all" ||
+            globalFilter.trim() !== "") && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSelectedNationalHeadFilter("all");
+                setSelectedZoneFilter("all");
+                setSelectedStatusFilter("all");
+                setGlobalFilter("");
+              }}
+              className="h-9 px-2.5 text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5 mr-1" />
+              Clear Filters
+            </Button>
+          )}
+        </section>
+
+        <section className="flex flex-wrap sm:flex-nowrap gap-2 items-center shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              const dataToExport = filteredData.length > 0 ? filteredData : branchGroupsData;
+              const columnsForExport = [
+                { key: "zone", header: "Zones" },
+                { key: "regionHeadName", header: "Regional Safety Officer (RSO)" },
+                ...(isCentral
+                  ? [
+                      {
+                        key: "nationalHead",
+                        header: "National Head",
+                        formatter: (val: unknown) => {
+                          const nh = val as { name?: string; username?: string } | null;
+                          return nh?.name || nh?.username || "—";
+                        },
+                      },
+                      { key: "username", header: "Username" },
+                    ]
+                  : []),
+                { key: "email", header: "Email" },
+                { key: "mobileNo", header: "Mobile" },
+                {
+                  key: "isActive",
+                  header: "Status",
+                  formatter: (val: unknown) => ((val as boolean) ? "Active" : "Inactive"),
+                },
+                { key: "createdAt", header: "Registration Date" },
+              ];
+              exportToPDF(dataToExport, columnsForExport, {
+                title: "Regional Safety Officer (RSO) Report",
+                filename: "rso_report",
+              });
+            }}
+            className="gap-2 cursor-pointer h-9 whitespace-nowrap"
+          >
+            Export PDF
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              const dataToExport = filteredData.length > 0 ? filteredData : branchGroupsData;
+              const columnsForExport = [
+                { key: "zone", header: "Zones" },
+                { key: "regionHeadName", header: "Regional Safety Officer (RSO)" },
+                ...(isCentral
+                  ? [
+                      {
+                        key: "nationalHead",
+                        header: "National Head",
+                        formatter: (val: unknown) => {
+                          const nh = val as { name?: string; username?: string } | null;
+                          return nh?.name || nh?.username || "—";
+                        },
+                      },
+                      { key: "username", header: "Username" },
+                    ]
+                  : []),
+                { key: "email", header: "Email" },
+                { key: "mobileNo", header: "Mobile" },
+                {
+                  key: "isActive",
+                  header: "Status",
+                  formatter: (val: unknown) => ((val as boolean) ? "Active" : "Inactive"),
+                },
+                { key: "createdAt", header: "Registration Date" },
+              ];
+              exportToExcel(dataToExport, columnsForExport, {
+                filename: "RSO_Report",
+              });
+            }}
+            className="gap-2 cursor-pointer h-9 whitespace-nowrap"
+          >
+            Export Excel
+          </Button>
+
+          {isCentral && (
+            <>
+              <BulkImportRSOModal onSuccess={fetchBranchGroups} />
+              <Dialog
+                open={isAddDialogOpen}
+                onOpenChange={(open) => {
+                  setIsAddDialogOpen(open);
+                  if (open) fetchZonesOnDemand();
+                }}
+              >
+              <DialogTrigger asChild>
+                <Button variant="default" className="text-white cursor-pointer gap-2 h-9 whitespace-nowrap">
+                  <Plus className="h-4 w-4" /> Add New
+                </Button>
+              </DialogTrigger>
             <DialogContent className="sm:max-w-[540px] max-h-[90vh] overflow-y-auto">
               <form onSubmit={handleAddUser} className="space-y-4" noValidate>
                 <DialogHeader>
@@ -1354,20 +1693,30 @@ export default function UserAccessPage() {
                 )}
 
                 <div className="grid gap-3">
-                  {/* Zone */}
+                  {/* Zone (Multi-select) */}
                   <div className="grid gap-1.5">
                     <Label htmlFor="branchGroupName" className="text-xs font-semibold text-slate-700">
-                      Zone <span className="text-red-500">*</span>
+                      Zones <span className="text-red-500">*</span>
                     </Label>
                     <Combobox
+                      multiple
                       items={rsoAddZoneItems}
-                      value={addForm.branchGroupName}
-                      onValueChange={(val) => handleAddInputChange("branchGroupName", val || "")}
-                      placeholder={isLoadingZones ? "Loading zones..." : "Select zone"}
+                      selectedValues={selectedZones}
+                      onSelectedValuesChange={(vals) => {
+                        setSelectedZones(vals);
+                        if (vals.length > 0 && addFormErrors.branchGroupName) {
+                          setAddFormErrors((prev) => {
+                            const next = { ...prev };
+                            delete next.branchGroupName;
+                            return next;
+                          });
+                        }
+                      }}
+                      placeholder={isLoadingZones ? "Loading zones..." : "Select zones"}
                       searchPlaceholder="Search zone..."
                       emptyMessage={isLoadingZones ? "Loading zones..." : "No zones found."}
                       onOpenChange={(open) => {
-                        if (open) fetchZonesOnDemand();
+                        if (open) fetchZonesOnDemand(true);
                       }}
                       className={addFormErrors.branchGroupName ? "border-red-500 focus-visible:ring-red-500/20 bg-red-50/20 w-full" : "w-full"}
                     />
@@ -1378,6 +1727,76 @@ export default function UserAccessPage() {
                       </p>
                     )}
                   </div>
+
+                  {/* National Head (Mandatory - Central Admin only) */}
+                  {isCentral && (
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="nationalHead" className="text-xs font-semibold text-slate-700">
+                        National Head <span className="text-red-500">*</span>
+                      </Label>
+                      <Select
+                        value={selectedNationalHead || undefined}
+                        onValueChange={(val) => {
+                          setSelectedNationalHead(val);
+                          if (val && addFormErrors.nationalHead) {
+                            setAddFormErrors((prev) => {
+                              const next = { ...prev };
+                              delete next.nationalHead;
+                              return next;
+                            });
+                          }
+                        }}
+                        onOpenChange={(open) => {
+                          if (open) fetchNationalHeadsOnDemand(true);
+                        }}
+                      >
+                        <SelectTrigger
+                          id="nationalHead"
+                          className={
+                            addFormErrors.nationalHead
+                              ? "w-full h-10 bg-red-50/20 border-red-500 focus:ring-red-500/20"
+                              : "w-full h-10 bg-white"
+                          }
+                        >
+                          <SelectValue
+                            placeholder={
+                              isLoadingNationalHeads
+                                ? "Loading National Heads..."
+                                : "Select National Head"
+                            }
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {isLoadingNationalHeads ? (
+                            <div className="flex items-center justify-center gap-2 py-3 text-xs text-slate-500">
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              Loading National Heads...
+                            </div>
+                          ) : nationalHeads.length === 0 ? (
+                            <div className="py-3 text-center text-xs text-slate-500">
+                              No National Heads found.
+                            </div>
+                          ) : (
+                            nationalHeads.map((nh) => {
+                              const nhId = nh._id || nh.id || "";
+                              if (!nhId) return null;
+                              return (
+                                <SelectItem key={nhId} value={nhId}>
+                                  {nh.name || nh.username}
+                                </SelectItem>
+                              );
+                            })
+                          )}
+                        </SelectContent>
+                      </Select>
+                      {addFormErrors.nationalHead && (
+                        <p className="text-xs text-red-500 font-medium flex items-center gap-1 mt-0.5 animate-in fade-in duration-150">
+                          <AlertCircle className="h-3 w-3 shrink-0" />
+                          {addFormErrors.nationalHead}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   {/* Regional Safety Officer (RSO) Name */}
                   <div className="grid gap-1.5">
@@ -1519,7 +1938,9 @@ export default function UserAccessPage() {
               </form>
             </DialogContent>
           </Dialog>
-        )}
+            </>
+          )}
+        </section>
       </header>
 
       {/* Table Wrapper - Remove overflow constraints that might cut off dropdowns */}
@@ -1573,26 +1994,74 @@ export default function UserAccessPage() {
                 />
 
                 <div className="grid gap-1.5">
-                  <Label htmlFor="edit-branchGroupName">Zone <span className="text-red-500">*</span></Label>
+                  <Label htmlFor="edit-branchGroupName">Zones <span className="text-red-500">*</span></Label>
                   <input
                     type="hidden"
                     id="edit-branchGroupName"
                     name="branchGroupName"
-                    value={editZone}
+                    value={editZones.join(", ")}
                   />
                   <Combobox
+                    multiple
                     items={rsoEditZoneItems}
-                    value={editZone}
-                    onValueChange={(val) => setEditZone(val || "")}
-                    placeholder={isLoadingZones ? "Loading zones..." : "Select zone"}
+                    selectedValues={editZones}
+                    onSelectedValuesChange={(vals) => setEditZones(vals)}
+                    placeholder={isLoadingZones ? "Loading zones..." : "Select zones"}
                     searchPlaceholder="Search zone..."
                     emptyMessage={isLoadingZones ? "Loading zones..." : "No zones found."}
                     onOpenChange={(open) => {
-                      if (open) fetchZonesOnDemand();
+                      if (open) fetchZonesOnDemand(true);
                     }}
                     className="w-full"
                   />
                 </div>
+
+                {isCentral && (
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="edit-nationalHead">
+                      National Head <span className="text-red-500">*</span>
+                    </Label>
+                    <Select
+                      value={editNationalHead || undefined}
+                      onValueChange={(val) => setEditNationalHead(val)}
+                      onOpenChange={(open) => {
+                        if (open) fetchNationalHeadsOnDemand(true);
+                      }}
+                    >
+                      <SelectTrigger id="edit-nationalHead" className="w-full h-10 bg-white">
+                        <SelectValue
+                          placeholder={
+                            isLoadingNationalHeads
+                              ? "Loading National Heads..."
+                              : "Select National Head"
+                          }
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {isLoadingNationalHeads ? (
+                          <div className="flex items-center justify-center gap-2 py-3 text-xs text-slate-500">
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            Loading National Heads...
+                          </div>
+                        ) : nationalHeads.length === 0 ? (
+                          <div className="py-3 text-center text-xs text-slate-500">
+                            No National Heads found.
+                          </div>
+                        ) : (
+                          nationalHeads.map((nh) => {
+                            const nhId = nh._id || nh.id || "";
+                            if (!nhId) return null;
+                            return (
+                              <SelectItem key={nhId} value={nhId}>
+                                {nh.name || nh.username}
+                              </SelectItem>
+                            );
+                          })
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
 
                 <Label htmlFor="edit-regionHeadName">Regional Safety Officer (RSO) Name</Label>
                 <Input

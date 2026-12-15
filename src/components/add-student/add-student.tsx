@@ -155,7 +155,7 @@ export default function AddStudentForm({
   const anyRouteOpen = Object.values(routeOpenStates).some((isOpen) => isOpen);
   const { data: routes = [], isLoading: isLoadingRoutes } = useRouteDropdown(
     selectedBranchId,
-    anyRouteOpen
+    anyRouteOpen,
   );
 
   const {
@@ -174,7 +174,7 @@ export default function AddStudentForm({
 
   const parents = React.useMemo(
     () => parentPages?.pages.flatMap((p: any) => p.data || []) ?? [],
-    [parentPages]
+    [parentPages],
   );
 
   const decodedTokenRole = decodedToken?.role;
@@ -291,7 +291,7 @@ export default function AddStudentForm({
           routeName: "",
           pickupGeoName: "",
           dropGeoName: "",
-        }))
+        })),
       );
       setParentId("");
       setParentName("");
@@ -316,7 +316,7 @@ export default function AddStudentForm({
           routeName: "",
           pickupGeoName: "",
           dropGeoName: "",
-        }))
+        })),
       );
       setParentId("");
       setParentName("");
@@ -369,10 +369,10 @@ export default function AddStudentForm({
           }
 
           return { ...student, [field]: value };
-        })
+        }),
       );
     },
-    []
+    [],
   );
 
   const handleDOBChange = React.useCallback(
@@ -386,11 +386,11 @@ export default function AddStudentForm({
       const age = calculateAge(date);
       setStudents((prev) =>
         prev.map((student) =>
-          student.id === id ? { ...student, DOB: date, age } : student
-        )
+          student.id === id ? { ...student, DOB: date, age } : student,
+        ),
       );
     },
-    [handleStudentChange]
+    [handleStudentChange],
   );
 
   const handleGeofenceSearchChange = React.useCallback(
@@ -403,7 +403,7 @@ export default function AddStudentForm({
         },
       }));
     },
-    []
+    [],
   );
 
   const handleRouteOpenChange = React.useCallback(
@@ -413,7 +413,7 @@ export default function AddStudentForm({
         [studentId]: open,
       }));
     },
-    []
+    [],
   );
 
   const handleParentChange = React.useCallback(
@@ -428,7 +428,7 @@ export default function AddStudentForm({
       setParentId(val);
       setParentName(parent?.label || "");
     },
-    [parents]
+    [parents],
   );
 
   const handleParentOpenChange = React.useCallback((open: boolean) => {
@@ -441,10 +441,7 @@ export default function AddStudentForm({
   const handleSave = React.useCallback(() => {
     // --- 1️⃣ Validate each student ---
     for (const student of students) {
-      const requiredFields = [
-        "childName",
-        "routeObjId"
-      ];
+      const requiredFields = ["childName", "routeObjId"];
 
       for (const field of requiredFields) {
         if (!student[field]) {
@@ -486,8 +483,8 @@ export default function AddStudentForm({
     const cleanObject = (obj) =>
       Object.fromEntries(
         Object.entries(obj).filter(
-          ([, value]) => value !== "" && value !== null && value !== undefined
-        )
+          ([, value]) => value !== "" && value !== null && value !== undefined,
+        ),
       );
 
     // --- 4️⃣ Build child payload formatter ---
@@ -552,7 +549,7 @@ export default function AddStudentForm({
         value: s._id,
         label: s.schoolName,
       })),
-    [schools]
+    [schools],
   );
 
   const branchItems = React.useMemo(
@@ -561,7 +558,7 @@ export default function AddStudentForm({
         value: b._id,
         label: b.branchName,
       })),
-    [branches]
+    [branches],
   );
 
   const parentItems = React.useMemo(() => {
@@ -588,7 +585,7 @@ export default function AddStudentForm({
     (val?: string) => {
       onSchoolChange?.(val);
     },
-    [onSchoolChange]
+    [onSchoolChange],
   );
 
   const branchSelected = !!selectedBranchId;
@@ -625,22 +622,22 @@ export default function AddStudentForm({
             {(decodedTokenRole === "superAdmin" ||
               decodedTokenRole === "school" ||
               decodedTokenRole === "branchGroup") && (
-                <div className="space-y-1">
-                  <label className="text-sm font-medium">Branch *</label>
-                  <Combobox
-                    items={branchItems}
-                    value={selectedBranchId}
-                    onValueChange={onBranchChange}
-                    placeholder={
-                      selectedSchoolId ? "Select Branch" : "Select school first"
-                    }
-                    searchPlaceholder="Search branch..."
-                    emptyMessage="No branches found"
-                    width="w-full"
-                    disabled={!selectedSchoolId}
-                  />
-                </div>
-              )}
+              <div className="space-y-1">
+                <label className="text-sm font-medium">Branch *</label>
+                <Combobox
+                  items={branchItems}
+                  value={selectedBranchId}
+                  onValueChange={onBranchChange}
+                  placeholder={
+                    selectedSchoolId ? "Select Branch" : "Select school first"
+                  }
+                  searchPlaceholder="Search branch..."
+                  emptyMessage="No branches found"
+                  width="w-full"
+                  disabled={!selectedSchoolId}
+                />
+              </div>
+            )}
 
             {/* PARENT */}
             <div className="space-y-1">
@@ -677,7 +674,7 @@ export default function AddStudentForm({
                   className="shrink-0"
                   disabled={!branchSelected}
                   onClick={() => setShowAddParent(true)}
-                  title="Add Area Operations Manager"
+                  title="Add Academic Operations Manager"
                 >
                   <Plus className="h-4 w-4" />
                 </Button>

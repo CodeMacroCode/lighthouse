@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { BulkImportZonesModal } from "@/components/zone/BulkImportZonesModal";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { CustomTable, CellContent } from "@/components/ui/CustomTable";
@@ -95,6 +96,11 @@ export default function ZoneManagementPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  const [hasMounted, setHasMounted] = useState(false);
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
   // Role permissions & access restriction
   const router = useRouter();
   const authUser = useAuthStore((state) => state.decodedToken);
@@ -125,6 +131,7 @@ export default function ZoneManagementPage() {
   }, [isRSO, isBM, isAOM, router]);
 
   const isCentral = useMemo(() => {
+    if (!hasMounted) return false;
     if (
       normalizedRole === PREK_ROLES.CENTRAL ||
       authUser?.role === "superAdmin" ||
@@ -153,7 +160,7 @@ export default function ZoneManagementPage() {
       }
     }
     return false;
-  }, [authUser, normalizedRole]);
+  }, [hasMounted, authUser, normalizedRole]);
   const [currentUsername, setCurrentUsername] = useState("");
 
   // Inspect Modal State (GET /api/zones/:idOrCode)
@@ -824,15 +831,33 @@ export default function ZoneManagementPage() {
                     <Pencil className="w-3.5 h-3.5" />
                   </Button>
 
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleOpenDelete(row)}
-                    className="h-8 w-8 p-0 text-slate-500 hover:text-red-700 hover:bg-red-50 cursor-pointer"
-                    title="Delete Zone"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </Button>
+                  {row.isActive === false ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        setRestoreTarget({
+                          id: row._id,
+                          name: row.name,
+                          code: row.code,
+                        })
+                      }
+                      className="h-8 w-8 p-0 text-amber-600 hover:text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                      title="Restore Zone"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleOpenDelete(row)}
+                      className="h-8 w-8 p-0 text-slate-500 hover:text-red-700 hover:bg-red-50 cursor-pointer"
+                      title="Delete Zone"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  )}
                 </>
               )}
             </div>
@@ -924,13 +949,16 @@ export default function ZoneManagementPage() {
 
           {/* Action Buttons */}
           {isCentral && (
-            <Button
-              onClick={handleOpenCreate}
-              className="text-xs font-semibold gap-1.5 h-9 bg-[#0F2557] hover:bg-[#0F2557]/90 text-white shadow-xs cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Create Zone</span>
-            </Button>
+            <>
+              <BulkImportZonesModal onSuccess={() => fetchZones(true)} />
+              <Button
+                onClick={handleOpenCreate}
+                className="text-xs font-semibold gap-1.5 h-9 bg-[#0F2557] hover:bg-[#0F2557]/90 text-white shadow-xs cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Create Zone</span>
+              </Button>
+            </>
           )}
 
           <Link href="/dashboard/analytics">
@@ -988,57 +1016,81 @@ export default function ZoneManagementPage() {
                 </div>
               )}
 
-              {/* Active RSO Section */}
-              <div className="p-3 bg-blue-50/50 rounded-lg border border-blue-100 space-y-2">
-                <div className="flex items-center justify-between">
-                  <p className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
-                    <UserCheck className="w-4 h-4 text-blue-600" />
-                    Active Regional Safety Officer (RSO)
-                  </p>
-                  {selectedZone.activeRSO?.username && (
-                    <Badge variant="outline" className="bg-white text-blue-700 border-blue-200">
-                      @{selectedZone.activeRSO.username}
-                    </Badge>
-                  )}
-                </div>
-
-                {selectedZone.activeRSO ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-700">
-                    <div>
-                      <span className="text-[10px] text-slate-400 block">Full Name</span>
-                      <span className="font-semibold text-slate-900">
-                        {selectedZone.activeRSO.name}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-slate-400 block">Email Address</span>
-                      {selectedZone.activeRSO.email ? (
-                        <a
-                          href={`mailto:${selectedZone.activeRSO.email}`}
-                          className="text-blue-600 hover:underline font-mono"
-                        >
-                          {selectedZone.activeRSO.email}
-                        </a>
-                      ) : (
-                        <span className="text-slate-400">N/A</span>
+              {/* Active RSOs Section */}
+              {(() => {
+                const rsoList =
+                  Array.isArray(selectedZone.activeRSOs) && selectedZone.activeRSOs.length > 0
+                    ? selectedZone.activeRSOs
+                    : selectedZone.activeRSO
+                      ? [selectedZone.activeRSO]
+                      : [];
+                return (
+                  <div className="p-3 bg-blue-50/50 rounded-lg border border-blue-100 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <p className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                        <UserCheck className="w-4 h-4 text-blue-600" />
+                        Active Regional Safety Officer{rsoList.length > 1 ? "s" : ""} (RSO)
+                      </p>
+                      {rsoList.length > 0 && (
+                        <Badge variant="outline" className="bg-white text-blue-700 border-blue-200">
+                          {rsoList.length} Assigned
+                        </Badge>
                       )}
                     </div>
-                    {selectedZone.activeRSO.phone && (
-                      <div>
-                        <span className="text-[10px] text-slate-400 block">Contact Phone</span>
-                        <a
-                          href={`tel:${selectedZone.activeRSO.phone}`}
-                          className="text-slate-800 font-mono"
-                        >
-                          {selectedZone.activeRSO.phone}
-                        </a>
+
+                    {rsoList.length > 0 ? (
+                      <div className="space-y-2">
+                        {rsoList.map((rso, idx) => (
+                          <div
+                            key={rso.id || rso._id || rso.username || idx}
+                            className="p-2.5 bg-white/80 rounded-md border border-blue-100/80 grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-700"
+                          >
+                            <div className="sm:col-span-2 flex items-center justify-between gap-2">
+                              <div>
+                                <span className="text-[10px] text-slate-400 block">Full Name</span>
+                                <span className="font-semibold text-slate-900">
+                                  {rso.name || "N/A"}
+                                </span>
+                              </div>
+                              {rso.username && (
+                                <Badge variant="outline" className="bg-blue-50/60 text-blue-700 border-blue-200 text-[11px]">
+                                  @{rso.username}
+                                </Badge>
+                              )}
+                            </div>
+                            <div>
+                              <span className="text-[10px] text-slate-400 block">Email Address</span>
+                              {rso.email ? (
+                                <a
+                                  href={`mailto:${rso.email}`}
+                                  className="text-blue-600 hover:underline font-mono text-xs"
+                                >
+                                  {rso.email}
+                                </a>
+                              ) : (
+                                <span className="text-slate-400 text-xs">N/A</span>
+                              )}
+                            </div>
+                            {rso.phone && (
+                              <div>
+                                <span className="text-[10px] text-slate-400 block">Contact Phone</span>
+                                <a
+                                  href={`tel:${rso.phone}`}
+                                  className="text-slate-800 font-mono text-xs"
+                                >
+                                  {rso.phone}
+                                </a>
+                              </div>
+                            )}
+                          </div>
+                        ))}
                       </div>
+                    ) : (
+                      <p className="text-slate-500 italic text-xs">No active RSO assigned.</p>
                     )}
                   </div>
-                ) : (
-                  <p className="text-slate-500 italic text-xs">No active RSO assigned.</p>
-                )}
-              </div>
+                );
+              })()}
 
               {/* Covered States */}
               {selectedZone.states && selectedZone.states.length > 0 && (

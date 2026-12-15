@@ -11,6 +11,7 @@ import React, {
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useDebounce } from "@/hooks/useDebounce";
+import { useExport } from "@/hooks/useExport";
 import {
   Layers,
   Globe,
@@ -42,6 +43,7 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { BulkImportClustersModal } from "@/components/cluster/BulkImportClustersModal";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Combobox } from "@/components/ui/combobox";
@@ -98,6 +100,12 @@ function ClusterPageContent() {
   const searchParams = useSearchParams();
   const initialZone = searchParams.get("zone") || "all";
 
+  const [hasMounted, setHasMounted] = useState(false);
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+  const { exportToPDF, exportToExcel } = useExport();
+
   // Data states
   const [clusters, setClusters] = useState<ClusterItem[]>([]);
   const [availableZones, setAvailableZones] = useState<ZoneItem[]>([]);
@@ -145,6 +153,7 @@ function ClusterPageContent() {
   }, [isBM, router]);
 
   const isCentral = useMemo(() => {
+    if (!hasMounted) return false;
     if (
       normalizedRole === PREK_ROLES.CENTRAL ||
       authUser?.role === "superAdmin" ||
@@ -173,7 +182,7 @@ function ClusterPageContent() {
       }
     }
     return false;
-  }, [authUser, normalizedRole]);
+  }, [hasMounted, authUser, normalizedRole]);
 
   const isNationalHead = useMemo(() => {
     return (
@@ -606,10 +615,13 @@ function ClusterPageContent() {
         return false;
       }
       // BM assignment filter
-      if (bmFilter === "unassigned" && c.assignedBM) {
+      const hasBM =
+        (Array.isArray(c.assignedBMs) && c.assignedBMs.length > 0) ||
+        Boolean(c.assignedBM);
+      if (bmFilter === "unassigned" && hasBM) {
         return false;
       }
-      if (bmFilter === "assigned" && !c.assignedBM) {
+      if (bmFilter === "assigned" && !hasBM) {
         return false;
       }
       // Status filter
@@ -632,6 +644,12 @@ function ClusterPageContent() {
         (c.assignedBM?.name && c.assignedBM.name.toLowerCase().includes(q)) ||
         (c.assignedBM?.username &&
           c.assignedBM.username.toLowerCase().includes(q)) ||
+        (Array.isArray(c.assignedBMs) &&
+          c.assignedBMs.some(
+            (bm) =>
+              bm.name?.toLowerCase().includes(q) ||
+              bm.username?.toLowerCase().includes(q),
+          )) ||
         centresNames.includes(q)
       );
     });
@@ -795,39 +813,52 @@ function ClusterPageContent() {
         header: () => (
           <span className="whitespace-nowrap">Business Manager (BM)</span>
         ),
-        accessorFn: (row: ClusterItem) => ({
-          type: "custom",
-          render: () => (
-            <div className="w-full">
-              {row.assignedBM ? (
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-7 h-7 rounded-full bg-purple-100 text-purple-800 font-bold text-xs flex items-center justify-center shrink-0 border border-purple-200">
-                    {row.assignedBM.name?.charAt(0) || "B"}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-slate-800 text-xs truncate max-w-[150px]">
-                      {row.assignedBM.name}
-                    </p>
-                    {row.assignedBM.username && (
-                      <Link
-                        href={`/dashboard/users?tab=bm&search=${encodeURIComponent(row.assignedBM.username)}`}
-                        className="text-[10px] text-slate-400 hover:text-purple-600 font-mono flex items-center gap-0.5 truncate"
-                        title="View BM profile"
-                      >
-                        <span>@{row.assignedBM.username}</span>
-                        <ChevronRight className="w-2.5 h-2.5 shrink-0" />
-                      </Link>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <span className="text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-[11px] font-medium italic">
-                  Unassigned BM
-                </span>
-              )}
-            </div>
-          ),
-        }),
+        accessorFn: (row: ClusterItem) => {
+          const bms =
+            Array.isArray(row.assignedBMs) && row.assignedBMs.length > 0
+              ? row.assignedBMs
+              : row.assignedBM
+                ? [row.assignedBM]
+                : [];
+          return {
+            type: "custom",
+            render: () => (
+              <div className="w-full space-y-1.5 py-0.5">
+                {bms.length > 0 ? (
+                  bms.map((bm, idx) => (
+                    <div
+                      key={bm.id || bm._id || bm.username || idx}
+                      className="flex items-center gap-2 min-w-0"
+                    >
+                      <div className="w-6 h-6 rounded-full bg-purple-100 text-purple-800 font-bold text-[11px] flex items-center justify-center shrink-0 border border-purple-200">
+                        {bm.name?.charAt(0) || "B"}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-800 text-xs truncate max-w-[150px]">
+                          {bm.name}
+                        </p>
+                        {bm.username && (
+                          <Link
+                            href={`/dashboard/users?tab=bm&search=${encodeURIComponent(bm.username)}`}
+                            className="text-[10px] text-slate-400 hover:text-purple-600 font-mono flex items-center gap-0.5 truncate"
+                            title="View BM profile"
+                          >
+                            <span>@{bm.username}</span>
+                            <ChevronRight className="w-2.5 h-2.5 shrink-0" />
+                          </Link>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <span className="text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-[11px] font-medium italic">
+                    Unassigned BM
+                  </span>
+                )}
+              </div>
+            ),
+          };
+        },
         meta: { flex: 1.2, minWidth: 160, maxWidth: 220, align: "left" },
         enableSorting: false,
       },
@@ -944,29 +975,104 @@ function ClusterPageContent() {
   return (
     <div className="space-y-4 pb-12 animate-in fade-in duration-300">
       {/* Filter, Search & Actions Toolbar */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <Input
-            type="text"
-            placeholder="Search by cluster name, code, zone, BM, centre..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 pr-8 h-9 text-xs bg-slate-50/50 border-slate-200 focus:bg-white"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-0.5"
-              title="Clear search"
+      <div className="flex flex-col gap-3 bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-2xs">
+        {/* Top Row: Search + Count + Action Buttons */}
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            <div className="relative w-full sm:w-[280px] lg:w-[320px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Input
+                type="text"
+                placeholder="Search by cluster name, code, zone, BM, centre..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 pr-8 h-9 text-xs bg-slate-50/50 border-slate-200 focus:bg-white w-full"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-0.5"
+                  title="Clear search"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Refresh Button */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => fetchClusters(true)}
+              disabled={isRefreshing || isLoading}
+              className="h-9 px-2.5 text-slate-600 bg-white hover:bg-slate-50 border-slate-200 shrink-0"
+              title="Refresh clusters"
             >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-blue-600" : ""}`}
+              />
+            </Button>
+
+            <span className="text-xs text-slate-400 font-medium pl-1 hidden xl:inline whitespace-nowrap">
+              Showing{" "}
+              <strong className="text-slate-700">
+                {filteredClusters.length}
+              </strong>{" "}
+              clusters
+            </span>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+            {isCentral && (
+              <>
+                <BulkImportClustersModal onSuccess={() => fetchClusters(true)} />
+                <Button
+                  onClick={() => {
+                    setCreateForm({
+                      name: "",
+                      code: "",
+                      zone: "",
+                      description: "",
+                    });
+                    fetchZonesOnDemand();
+                    setIsCreateOpen(true);
+                  }}
+                  className="text-xs font-semibold gap-1.5 h-9 bg-[#0F2557] hover:bg-[#0F2557]/90 text-white shadow-xs cursor-pointer whitespace-nowrap"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Create Cluster</span>
+                </Button>
+              </>
+            )}
+
+            {canAccessZone && (
+              <Link href="/dashboard/zone">
+                <Button
+                  variant="outline"
+                  className="text-xs font-semibold gap-1.5 h-9 bg-white whitespace-nowrap"
+                >
+                  <Globe className="w-3.5 h-3.5 text-slate-600" />
+                  <span>Zone Master</span>
+                </Button>
+              </Link>
+            )}
+            <Link href="/dashboard/users?tab=bm">
+              <Button
+                variant="outline"
+                className="text-xs font-semibold gap-1.5 h-9 bg-white whitespace-nowrap"
+              >
+                <Users className="w-3.5 h-3.5 text-slate-600" />
+                <span>BMs</span>
+              </Button>
+            </Link>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap justify-between sm:justify-end">
+        {/* Bottom Row: Filters & Export */}
+        <div className="flex items-center justify-between gap-2.5 flex-wrap pt-2 border-t border-slate-100">
+          <div className="flex items-center gap-2.5 flex-wrap">
           {/* Zone Selector */}
           <div className="flex items-center gap-1.5 text-xs text-slate-600">
             <span className="font-semibold text-slate-500 text-[11px] uppercase tracking-wider">
@@ -1062,71 +1168,79 @@ function ClusterPageContent() {
               Inactive
             </button>
           </div>
+          </div>
 
-          {/* Refresh Button */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => fetchClusters(true)}
-            disabled={isRefreshing || isLoading}
-            className="h-8 px-2.5 text-slate-600 bg-white hover:bg-slate-50 border-slate-200"
-            title="Refresh clusters"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-blue-600" : ""}`}
-            />
-          </Button>
-
-          <span className="text-xs text-slate-400 font-medium pl-1 hidden sm:inline">
-            Showing{" "}
-            <strong className="text-slate-700">
-              {filteredClusters.length}
-            </strong>{" "}
-            clusters
-          </span>
-
-          <div className="h-4 w-px bg-slate-200 hidden sm:block" />
-
-          {/* Action Buttons */}
-          {isCentral && (
+          <div className="flex items-center gap-2 shrink-0">
             <Button
-              onClick={() => {
-                setCreateForm({
-                  name: "",
-                  code: "",
-                  zone: "",
-                  description: "",
-                });
-                fetchZonesOnDemand();
-                setIsCreateOpen(true);
-              }}
-              className="text-xs font-semibold gap-1.5 h-9 bg-[#0F2557] hover:bg-[#0F2557]/90 text-white shadow-xs cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Create Cluster</span>
-            </Button>
-          )}
-
-          {canAccessZone && (
-            <Link href="/dashboard/zone">
-              <Button
-                variant="outline"
-                className="text-xs font-semibold gap-1.5 h-9 bg-white"
-              >
-                <Globe className="w-3.5 h-3.5 text-slate-600" />
-                <span>Zone Master</span>
-              </Button>
-            </Link>
-          )}
-          <Link href="/dashboard/users?tab=bm">
-            <Button
+              type="button"
               variant="outline"
-              className="text-xs font-semibold gap-1.5 h-9 bg-white"
+              size="sm"
+              onClick={() => {
+                const columnsForExport = [
+                  { key: "code", header: "Code" },
+                  { key: "name", header: "Cluster" },
+                  { key: "description", header: "Description" },
+                  { key: "zone", header: "Zone" },
+                  { key: "centreCount", header: "Centres" },
+                  {
+                    key: "activeBM",
+                    header: "Business Manager (BM)",
+                    formatter: (val: unknown) => {
+                      const bm = val as { name?: string; username?: string } | null;
+                      return bm?.name || bm?.username || "Unassigned";
+                    },
+                  },
+                  { key: "aomCount", header: "Supervised AOMs" },
+                  {
+                    key: "isActive",
+                    header: "Status",
+                    formatter: (val: unknown) => (val === false ? "Inactive" : "Active"),
+                  },
+                ];
+                exportToPDF(filteredClusters, columnsForExport, {
+                  title: "Cluster Master Report",
+                  filename: "cluster_master_report",
+                });
+              }}
+              className="text-xs font-semibold h-8 px-3 bg-white cursor-pointer whitespace-nowrap"
             >
-              <Users className="w-3.5 h-3.5 text-slate-600" />
-              <span>BMs</span>
+              Export PDF
             </Button>
-          </Link>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const columnsForExport = [
+                  { key: "code", header: "Code" },
+                  { key: "name", header: "Cluster" },
+                  { key: "description", header: "Description" },
+                  { key: "zone", header: "Zone" },
+                  { key: "centreCount", header: "Centres" },
+                  {
+                    key: "activeBM",
+                    header: "Business Manager (BM)",
+                    formatter: (val: unknown) => {
+                      const bm = val as { name?: string; username?: string } | null;
+                      return bm?.name || bm?.username || "Unassigned";
+                    },
+                  },
+                  { key: "aomCount", header: "Supervised AOMs" },
+                  {
+                    key: "isActive",
+                    header: "Status",
+                    formatter: (val: unknown) => (val === false ? "Inactive" : "Active"),
+                  },
+                ];
+                exportToExcel(filteredClusters, columnsForExport, {
+                  filename: "Cluster_Master_Report",
+                });
+              }}
+              className="text-xs font-semibold h-8 px-3 bg-white cursor-pointer whitespace-nowrap"
+            >
+              Export Excel
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -1298,51 +1412,78 @@ function ClusterPageContent() {
 
             <div className="space-y-4 pt-3 text-xs">
               {/* Business Manager Info */}
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
-                <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                  Supervising Business Manager (BM)
-                </p>
-                {activeCluster.assignedBM ? (
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-bold text-sm text-slate-900">
-                        {activeCluster.assignedBM.name}
+              {(() => {
+                const detailBMs =
+                  Array.isArray(activeCluster.assignedBMs) &&
+                  activeCluster.assignedBMs.length > 0
+                    ? activeCluster.assignedBMs
+                    : activeCluster.assignedBM
+                      ? [activeCluster.assignedBM]
+                      : [];
+                return (
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                        Supervising Business Manager{detailBMs.length > 1 ? "s" : ""} (BM)
                       </p>
-                      <p className="text-xs text-slate-500 font-mono mt-0.5">
-                        Username: {activeCluster.assignedBM.username}
-                      </p>
-                      {activeCluster.assignedBM.email && (
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Email: {activeCluster.assignedBM.email}
-                        </p>
-                      )}
-                      {activeCluster.assignedBM.phone && (
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Phone: {activeCluster.assignedBM.phone}
-                        </p>
+                      {detailBMs.length > 0 && (
+                        <Badge variant="outline" className="bg-white text-purple-700 border-purple-200 text-[11px]">
+                          {detailBMs.length} Assigned
+                        </Badge>
                       )}
                     </div>
-                    <Link
-                      href={`/dashboard/users?tab=bm&search=${encodeURIComponent(
-                        activeCluster.assignedBM.username,
-                      )}`}
-                    >
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 text-xs font-semibold"
-                      >
-                        BM Profile{" "}
-                        <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
-                      </Button>
-                    </Link>
+                    {detailBMs.length > 0 ? (
+                      <div className="space-y-2.5">
+                        {detailBMs.map((bm, idx) => (
+                          <div
+                            key={bm.id || bm._id || bm.username || idx}
+                            className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-slate-200/70"
+                          >
+                            <div>
+                              <p className="font-bold text-sm text-slate-900">
+                                {bm.name}
+                              </p>
+                              <p className="text-xs text-slate-500 font-mono mt-0.5">
+                                Username: {bm.username}
+                              </p>
+                              {bm.email && (
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                  Email: {bm.email}
+                                </p>
+                              )}
+                              {bm.phone && (
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                  Phone: {bm.phone}
+                                </p>
+                              )}
+                            </div>
+                            {bm.username && (
+                              <Link
+                                href={`/dashboard/users?tab=bm&search=${encodeURIComponent(
+                                  bm.username,
+                                )}`}
+                              >
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 text-xs font-semibold shrink-0"
+                                >
+                                  BM Profile{" "}
+                                  <ChevronRight className="w-3.5 h-3.5 ml-0.5" />
+                                </Button>
+                              </Link>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-amber-700 italic">
+                        No Business Manager is currently assigned to this cluster.
+                      </p>
+                    )}
                   </div>
-                ) : (
-                  <p className="text-xs text-amber-700 italic">
-                    No Business Manager is currently assigned to this cluster.
-                  </p>
-                )}
-              </div>
+                );
+              })()}
 
               {/* AOMs and Centres Stats */}
               <div className="grid grid-cols-2 gap-3">

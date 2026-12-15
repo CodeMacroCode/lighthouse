@@ -34,7 +34,11 @@ import { cn } from "@/lib/utils";
 import React, { useMemo } from "react";
 import { Button } from "../ui/button";
 import Image from "next/image";
-import { statusIconMap, getValidDeviceCategory, type VehicleStatus } from "@/components/statusIconMap";
+import {
+  statusIconMap,
+  getValidDeviceCategory,
+  type VehicleStatus,
+} from "@/components/statusIconMap";
 import {
   Tooltip,
   TooltipContent,
@@ -54,462 +58,495 @@ import { normalizePrekRole } from "@/constants/roles";
 
 export const getModelColumns = (
   setEditTarget: (row: Model) => void,
-  setDeleteTarget: (row: Model) => void
+  setDeleteTarget: (row: Model) => void,
 ): ColumnDef<Model, CellContent>[] => [
-    {
-      header: "Model Name",
-      accessorFn: (row: Model) => ({
-        type: "text",
-        value: row.modelName ?? "",
-      }),
-      meta: { minWidth: 200, maxWidth: 2000 },
-      enableHiding: true,
-    },
+  {
+    header: "Model Name",
+    accessorFn: (row: Model) => ({
+      type: "text",
+      value: row.modelName ?? "",
+    }),
+    meta: { minWidth: 200, maxWidth: 2000 },
+    enableHiding: true,
+  },
 
-    {
-      header: "Action",
-      accessorFn: (row: Model) => ({
-        type: "group",
-        items: [
-          {
-            type: "button",
-            label: "Edit",
-            onClick: () => setEditTarget(row),
-            className:
-              "cursor-pointer bg-blue-500 hover:bg-blue-600 text-white",
-          },
-          {
-            type: "button",
-            label: "Delete",
-            onClick: () => setDeleteTarget(row),
-            className: "cursor-pointer bg-red-500 hover:bg-red-600 text-white",
-          },
-        ],
-      }),
-      meta: { minWidth: 200, maxWidth: 2000 },
-      enableSorting: false,
-      enableHiding: true,
-    },
-  ];
+  {
+    header: "Action",
+    accessorFn: (row: Model) => ({
+      type: "group",
+      items: [
+        {
+          type: "button",
+          label: "Edit",
+          onClick: () => setEditTarget(row),
+          className: "cursor-pointer bg-blue-500 hover:bg-blue-600 text-white",
+        },
+        {
+          type: "button",
+          label: "Delete",
+          onClick: () => setDeleteTarget(row),
+          className: "cursor-pointer bg-red-500 hover:bg-red-600 text-white",
+        },
+      ],
+    }),
+    meta: { minWidth: 200, maxWidth: 2000 },
+    enableSorting: false,
+    enableHiding: true,
+  },
+];
 
 export const getCategoryColumns = (
   setEditTarget: (row: Category) => void,
-  setDeleteTarget: (row: Category) => void
+  setDeleteTarget: (row: Category) => void,
 ): ColumnDef<Category, CellContent>[] => [
-    {
-      header: "Category Name",
-      accessorFn: (row: Category) => ({
-        type: "text",
-        value: row.categoryName ?? "",
-      }),
-      meta: { minWidth: 200, maxWidth: 2000 },
-    },
-    {
-      header: "Action",
-      accessorFn: (row: Category) => ({
-        type: "group",
-        items: [
-          {
-            type: "button",
-            label: "Edit",
-            onClick: () => setEditTarget(row),
-            className: "bg-blue-500 hover:bg-blue-600 text-white",
-          },
-          {
-            type: "button",
-            label: "Delete",
-            onClick: () => setDeleteTarget(row),
-            className: "bg-red-500 hover:bg-red-600 text-white",
-          },
-        ],
-      }),
-      meta: { minWidth: 200, maxWidth: 2000 },
-      enableSorting: false,
-    },
-  ];
+  {
+    header: "Category Name",
+    accessorFn: (row: Category) => ({
+      type: "text",
+      value: row.categoryName ?? "",
+    }),
+    meta: { minWidth: 200, maxWidth: 2000 },
+  },
+  {
+    header: "Action",
+    accessorFn: (row: Category) => ({
+      type: "group",
+      items: [
+        {
+          type: "button",
+          label: "Edit",
+          onClick: () => setEditTarget(row),
+          className: "bg-blue-500 hover:bg-blue-600 text-white",
+        },
+        {
+          type: "button",
+          label: "Delete",
+          onClick: () => setDeleteTarget(row),
+          className: "bg-red-500 hover:bg-red-600 text-white",
+        },
+      ],
+    }),
+    meta: { minWidth: 200, maxWidth: 2000 },
+    enableSorting: false,
+  },
+];
 
 export const getSubscriptionConfigColumns = (
   setEditTarget: (row: SubscriptionConfigData) => void,
-  setDeleteTarget: (modelName: string) => void
+  setDeleteTarget: (modelName: string) => void,
 ): ColumnDef<SubscriptionConfigData, CellContent>[] => [
-    {
-      header: "Model Name",
-      accessorFn: (row: SubscriptionConfigData) => ({
-        type: "custom",
-        render: () => <span className="font-medium">{row.modelName}</span>,
-      }),
-    },
-    {
-      header: "Yearly Amount",
-      accessorFn: (row: SubscriptionConfigData) => ({
-        type: "custom",
-        render: () => (
-          <span>
-            {row.noRenewalNeeded
-              ? "N/A"
-              : `₹${row.yearlyAmount} ${row.currency ? `(${row.currency})` : ""}`}
-          </span>
-        ),
-      }),
-    },
-    {
-      header: "Renewal Required",
-      accessorFn: (row: SubscriptionConfigData) => ({
-        type: "text",
-        value: row.noRenewalNeeded ? "No" : "Yes",
-        render: () => row.noRenewalNeeded ? "No" : "Yes"
-      }),
-    },
-    {
-      header: "Created At",
-      accessorFn: (row: SubscriptionConfigData) => ({
-        type: "text",
-        value: row.createdAt ? new Date(row.createdAt).toLocaleDateString() : "N/A",
-        render: () => row.createdAt ? new Date(row.createdAt).toLocaleDateString() : "N/A"
-      }),
-    },
-    {
-      id: "actions",
-      header: () => <div className="text-right w-full pr-4">Actions</div>,
-      accessorFn: (row: SubscriptionConfigData) => ({
-        type: "group",
-        items: [
-          {
-            type: "button",
-            label: "Edit",
-            onClick: () => setEditTarget(row),
-            className: "cursor-pointer bg-blue-500 hover:bg-blue-600 text-white font-semibold py-1 px-3 rounded-md text-sm",
-          },
-          {
-            type: "button",
-            label: "Delete",
-            onClick: () => setDeleteTarget(row.modelName),
-            className: "cursor-pointer bg-red-500 hover:bg-red-600 text-white font-semibold py-1 px-3 rounded-md text-sm",
-          }
-        ],
-      }),
-      meta: { minWidth: 100, maxWidth: 120 },
-    },
-  ];
+  {
+    header: "Model Name",
+    accessorFn: (row: SubscriptionConfigData) => ({
+      type: "custom",
+      render: () => <span className="font-medium">{row.modelName}</span>,
+    }),
+  },
+  {
+    header: "Yearly Amount",
+    accessorFn: (row: SubscriptionConfigData) => ({
+      type: "custom",
+      render: () => (
+        <span>
+          {row.noRenewalNeeded
+            ? "N/A"
+            : `₹${row.yearlyAmount} ${row.currency ? `(${row.currency})` : ""}`}
+        </span>
+      ),
+    }),
+  },
+  {
+    header: "Renewal Required",
+    accessorFn: (row: SubscriptionConfigData) => ({
+      type: "text",
+      value: row.noRenewalNeeded ? "No" : "Yes",
+      render: () => (row.noRenewalNeeded ? "No" : "Yes"),
+    }),
+  },
+  {
+    header: "Created At",
+    accessorFn: (row: SubscriptionConfigData) => ({
+      type: "text",
+      value: row.createdAt
+        ? new Date(row.createdAt).toLocaleDateString()
+        : "N/A",
+      render: () =>
+        row.createdAt ? new Date(row.createdAt).toLocaleDateString() : "N/A",
+    }),
+  },
+  {
+    id: "actions",
+    header: () => <div className="text-right w-full pr-4">Actions</div>,
+    accessorFn: (row: SubscriptionConfigData) => ({
+      type: "group",
+      items: [
+        {
+          type: "button",
+          label: "Edit",
+          onClick: () => setEditTarget(row),
+          className:
+            "cursor-pointer bg-blue-500 hover:bg-blue-600 text-white font-semibold py-1 px-3 rounded-md text-sm",
+        },
+        {
+          type: "button",
+          label: "Delete",
+          onClick: () => setDeleteTarget(row.modelName),
+          className:
+            "cursor-pointer bg-red-500 hover:bg-red-600 text-white font-semibold py-1 px-3 rounded-md text-sm",
+        },
+      ],
+    }),
+    meta: { minWidth: 100, maxWidth: 120 },
+  },
+];
 
 export const getRouteColumns = (
   onEdit: (row: Route) => void,
-  onDelete: (row: Route) => void
+  onDelete: (row: Route) => void,
 ): ColumnDef<Route>[] => [
-    {
-      header: "Route No",
-      accessorKey: "routeNumber",
-    },
-    {
-      header: "Device",
-      accessorKey: "deviceObjId.name",
-    },
-    {
-      header: "Admin",
-      accessorKey: "schoolId.schoolName",
-    },
-    {
-      header: "User",
-      accessorKey: "branchId.branchName",
-    },
-    // {
-    //   id: "firstGeofence",
-    //   header: "First Stop",
-    //   accessorFn: (row: Route) => row.startPointGeoId?.geofenceName ?? "—",
-    // },
-    // {
-    //   id: "firstGeofenceAddress",
-    //   header: "First Stop Address",
-    //   accessorFn: (row: Route) => row.startPointGeoId?.address ?? "—",
-    //   meta: {
-    //     wrapConfig: { wrap: "wrap", maxWidth: "260px" },
-    //   },
-    // },
-    // {
-    //   id: "lastGeofence",
-    //   header: "last stop",
-    //   accessorFn: (row: Route) => row.endPointGeoId?.geofenceName ?? "—",
-    // },
-    // {
-    //   id: "lastGeofenceAddress",
-    //   header: "last stop address",
-    //   accessorFn: (row: Route) => row.endPointGeoId?.address ?? "—",
-    //   meta: {
-    //     wrapConfig: { wrap: "wrap", maxWidth: "260px" },
-    //   },
-    // },
-    // {
-    //   header: "Route Completion Time",
-    //   accessorFn: (row: Route) =>
-    //     `${row.routeCompletionTime ? `${row.routeCompletionTime} Min` : "—"}`,
-    // },
-    {
-      header: "Action",
-      cell: ({ row }) => {
-        const data = row.original;
+  {
+    header: "Route No",
+    accessorKey: "routeNumber",
+  },
+  {
+    header: "Device",
+    accessorKey: "deviceObjId.name",
+  },
+  {
+    header: "Admin",
+    accessorKey: "schoolId.schoolName",
+  },
+  {
+    header: "User",
+    accessorKey: "branchId.branchName",
+  },
+  // {
+  //   id: "firstGeofence",
+  //   header: "First Stop",
+  //   accessorFn: (row: Route) => row.startPointGeoId?.geofenceName ?? "—",
+  // },
+  // {
+  //   id: "firstGeofenceAddress",
+  //   header: "First Stop Address",
+  //   accessorFn: (row: Route) => row.startPointGeoId?.address ?? "—",
+  //   meta: {
+  //     wrapConfig: { wrap: "wrap", maxWidth: "260px" },
+  //   },
+  // },
+  // {
+  //   id: "lastGeofence",
+  //   header: "last stop",
+  //   accessorFn: (row: Route) => row.endPointGeoId?.geofenceName ?? "—",
+  // },
+  // {
+  //   id: "lastGeofenceAddress",
+  //   header: "last stop address",
+  //   accessorFn: (row: Route) => row.endPointGeoId?.address ?? "—",
+  //   meta: {
+  //     wrapConfig: { wrap: "wrap", maxWidth: "260px" },
+  //   },
+  // },
+  // {
+  //   header: "Route Completion Time",
+  //   accessorFn: (row: Route) =>
+  //     `${row.routeCompletionTime ? `${row.routeCompletionTime} Min` : "—"}`,
+  // },
+  {
+    header: "Action",
+    cell: ({ row }) => {
+      const data = row.original;
 
-        return (
-          <div className="flex justify-center gap-2">
-            <button
-              className="bg-blue-500 text-white px-3 py-1 rounded text-xs cursor-pointer"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit(data);
-              }}
-            >
-              Edit
-            </button>
+      return (
+        <div className="flex justify-center gap-2">
+          <button
+            className="bg-blue-500 text-white px-3 py-1 rounded text-xs cursor-pointer"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit(data);
+            }}
+          >
+            Edit
+          </button>
 
-            <button
-              className="bg-red-500 text-white px-3 py-1 rounded text-xs cursor-pointer"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(data);
-              }}
-            >
-              Delete
-            </button>
-          </div>
-        );
-      },
-      enableSorting: false,
+          <button
+            className="bg-red-500 text-white px-3 py-1 rounded text-xs cursor-pointer"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(data);
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      );
     },
-  ];
+    enableSorting: false,
+  },
+];
 
 export const getStudentColumns = (
   onEdit: (row: Student) => void,
-  onDelete: (row: Student) => void
+  onDelete: (row: Student) => void,
 ): ColumnDef<Student>[] => [
-    {
-      header: "Student Name",
-      accessorKey: "childName",
-    },
-    {
-      header: "Class",
-      accessorKey: "className",
-    },
-    {
-      header: "Section",
-      accessorKey: "section",
-    },
-    {
-      header: "Age",
-      accessorKey: "age",
-    },
-    {
-      header: "Area Operations Manager Name",
-      accessorFn: (row: Student) => row.parentId?.parentName ?? "—",
-    },
-    {
-      header: "Username",
-      accessorFn: (row: Student) => row.parentId?.username ?? "—",
-    },
-    {
-      header: "Password",
-      accessorKey: "password",
-      cell: ({ row }) => {
-        const [show, setShow] = React.useState(false);
-        const password = row.original.parentId?.password ?? "—"
+  {
+    header: "Student Name",
+    accessorKey: "childName",
+  },
+  {
+    header: "Class",
+    accessorKey: "className",
+  },
+  {
+    header: "Section",
+    accessorKey: "section",
+  },
+  {
+    header: "Age",
+    accessorKey: "age",
+  },
+  {
+    header: "Academic Operations Manager Name",
+    accessorFn: (row: Student) => row.parentId?.parentName ?? "—",
+  },
+  {
+    header: "Username",
+    accessorFn: (row: Student) => row.parentId?.username ?? "—",
+  },
+  {
+    header: "Password",
+    accessorKey: "password",
+    cell: ({ row }) => {
+      const [show, setShow] = React.useState(false);
+      const password = row.original.parentId?.password ?? "—";
 
-        return (
-          <div className="flex items-center justify-center gap-2">
-            <span className="font-mono">
-              {show ? password : "•".repeat(password?.length || 8)}
-            </span>
+      return (
+        <div className="flex items-center justify-center gap-2">
+          <span className="font-mono">
+            {show ? password : "•".repeat(password?.length || 8)}
+          </span>
 
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShow((prev) => !prev);
-              }}
-              className="p-1 hover:bg-gray-200 rounded cursor-pointer"
-            >
-              {show ? (
-                <EyeOff className="h-4 w-4 text-gray-700" />
-              ) : (
-                <Eye className="h-4 w-4 text-gray-700" />
-              )}
-            </button>
-          </div>
-        );
-      },
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShow((prev) => !prev);
+            }}
+            className="p-1 hover:bg-gray-200 rounded cursor-pointer"
+          >
+            {show ? (
+              <EyeOff className="h-4 w-4 text-gray-700" />
+            ) : (
+              <Eye className="h-4 w-4 text-gray-700" />
+            )}
+          </button>
+        </div>
+      );
     },
+  },
 
-    {
-      id: "pickupLocation",
-      header: "Pickup Location",
-      accessorFn: (row: Student) => row.pickupGeoId?.geofenceName ?? "—",
-    },
-    {
-      id: "pickupTime",
-      header: "Pickup Time",
-      accessorFn: (row: Student) => row.pickupGeoId?.pickupTime ?? "—",
-    },
-    {
-      id: "dropLocation",
-      header: "Drop Location",
-      accessorFn: (row: Student) => row.dropGeoId?.geofenceName ?? "—",
-    },
-    {
-      id: "dropTime",
-      header: "Drop Time",
-      accessorFn: (row: Student) => row.dropGeoId?.dropTime ?? "—",
-    },
-    {
-      id: "route",
-      headers: "Route",
-      accessorFn: (row: Student) => row.routeObjId?.routeNumber ?? "—",
-    },
-    {
-      id: "device",
-      headers: "Vehicle No.",
-      accessorFn: (row: Student) => row.routeObjId?.deviceObjId?.name ?? "—",
-    },
-    {
-      id: "school",
-      headers: "Admin",
-      accessorFn: (row: Student) => row.schoolId?.schoolName ?? "—",
-    },
-    {
-      id: "branch",
-      headers: "User",
-      accessorFn: (row: Student) => row.branchId?.branchName ?? "—",
-    },
-    {
-      id: "registerationDate",
-      headers: "Registeration Date",
-      accessorFn: (row: Student) => new Date(row.createdAt).toLocaleDateString(),
-    },
-    {
-      header: "Action",
-      cell: ({ row }) => {
-        const data = row.original;
+  {
+    id: "pickupLocation",
+    header: "Pickup Location",
+    accessorFn: (row: Student) => row.pickupGeoId?.geofenceName ?? "—",
+  },
+  {
+    id: "pickupTime",
+    header: "Pickup Time",
+    accessorFn: (row: Student) => row.pickupGeoId?.pickupTime ?? "—",
+  },
+  {
+    id: "dropLocation",
+    header: "Drop Location",
+    accessorFn: (row: Student) => row.dropGeoId?.geofenceName ?? "—",
+  },
+  {
+    id: "dropTime",
+    header: "Drop Time",
+    accessorFn: (row: Student) => row.dropGeoId?.dropTime ?? "—",
+  },
+  {
+    id: "route",
+    headers: "Route",
+    accessorFn: (row: Student) => row.routeObjId?.routeNumber ?? "—",
+  },
+  {
+    id: "device",
+    headers: "Vehicle No.",
+    accessorFn: (row: Student) => row.routeObjId?.deviceObjId?.name ?? "—",
+  },
+  {
+    id: "school",
+    headers: "Admin",
+    accessorFn: (row: Student) => row.schoolId?.schoolName ?? "—",
+  },
+  {
+    id: "branch",
+    headers: "User",
+    accessorFn: (row: Student) => row.branchId?.branchName ?? "—",
+  },
+  {
+    id: "registerationDate",
+    headers: "Registeration Date",
+    accessorFn: (row: Student) => new Date(row.createdAt).toLocaleDateString(),
+  },
+  {
+    header: "Action",
+    cell: ({ row }) => {
+      const data = row.original;
 
-        return (
-          <div className="flex justify-center gap-2">
-            <button
-              className="bg-blue-500 text-white px-3 py-1 rounded text-xs cursor-pointer"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit(data);
-              }}
-            >
-              Edit
-            </button>
+      return (
+        <div className="flex justify-center gap-2">
+          <button
+            className="bg-blue-500 text-white px-3 py-1 rounded text-xs cursor-pointer"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit(data);
+            }}
+          >
+            Edit
+          </button>
 
-            <button
-              className="bg-red-500 text-white px-3 py-1 rounded text-xs cursor-pointer"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(data);
-              }}
-            >
-              Delete
-            </button>
-          </div>
-        );
-      },
-      enableSorting: false,
+          <button
+            className="bg-red-500 text-white px-3 py-1 rounded text-xs cursor-pointer"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(data);
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      );
     },
-  ];
+    enableSorting: false,
+  },
+];
 
 export const getRenewalColumns = (
   activeTab: string,
   userRole?: string,
   onManualRenewal?: (device: any) => void,
-  onPayNow?: (device: any) => void
+  onPayNow?: (device: any) => void,
 ): ColumnDef<Device>[] => [
-    {
-      accessorKey: "name",
-      header: "Vehicle Name",
-      cell: ({ row }) => <span className="font-medium">{row.original.name || "N/A"}</span>,
-    },
-    {
-      accessorKey: "uniqueId",
-      header: "IMEI / Unique ID",
-      cell: ({ row }) => <span className="text-gray-600">{row.original.uniqueId}</span>,
-    },
-    { accessorKey: "schoolName", header: "Admin Name", cell: ({ row }) => <span className="text-gray-600">{row.original.schoolName}</span> },
-    { accessorKey: "branchName", header: "User Name", cell: ({ row }) => <span className="text-gray-600">{row.original.branchName}</span> },
-    {
-      accessorKey: "expirationdate",
-      header: "Expiration Date",
-      cell: ({ row }) => {
-        const date = row.original.expirationdate;
-        if (!date) return "N/A";
-        return (
-          <span className={`${activeTab === "expired" ? "text-red-600 font-semibold" : "text-amber-600 font-semibold"}`}>
-            {new Date(date).toLocaleDateString("en-GB", {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-            })}
-          </span>
-        );
-      },
-    },
-    {
-      id: "status",
-      header: "Status",
-      cell: () => (
-        <span className={`px-2 py-1 rounded-full text-xs font-semibold ${activeTab === "expired"
-          ? "bg-red-100 text-red-700 border border-red-200"
-          : "bg-amber-100 text-amber-700 border border-amber-200"
-          }`}>
-          {activeTab === "expired" ? "Expired" : "Expiring Soon"}
-        </span>
-      ),
-    },
-    // New Action Column for SuperAdmin
-    ...(userRole === "superadmin" ? [{
-      id: "action",
-      header: "Action",
-      cell: ({ row }: any) => (
-        <Button
-          variant="default"
-          size="sm"
-          className=" text-white"
-          onClick={() => {
-            if (onManualRenewal) onManualRenewal(row.original);
-            else alert(`Manual Renew for ${row.original.name}`);
-          }}
+  {
+    accessorKey: "name",
+    header: "Vehicle Name",
+    cell: ({ row }) => (
+      <span className="font-medium">{row.original.name || "N/A"}</span>
+    ),
+  },
+  {
+    accessorKey: "uniqueId",
+    header: "IMEI / Unique ID",
+    cell: ({ row }) => (
+      <span className="text-gray-600">{row.original.uniqueId}</span>
+    ),
+  },
+  {
+    accessorKey: "schoolName",
+    header: "Admin Name",
+    cell: ({ row }) => (
+      <span className="text-gray-600">{row.original.schoolName}</span>
+    ),
+  },
+  {
+    accessorKey: "branchName",
+    header: "User Name",
+    cell: ({ row }) => (
+      <span className="text-gray-600">{row.original.branchName}</span>
+    ),
+  },
+  {
+    accessorKey: "expirationdate",
+    header: "Expiration Date",
+    cell: ({ row }) => {
+      const date = row.original.expirationdate;
+      if (!date) return "N/A";
+      return (
+        <span
+          className={`${activeTab === "expired" ? "text-red-600 font-semibold" : "text-amber-600 font-semibold"}`}
         >
-          Manual Renewal
-        </Button>
-      ),
-    }] : []),
-    // New Payment Column for Non-SuperAdmin
-    ...(userRole !== "superadmin" ? [{
-      id: "payment",
-      header: "Payment",
-      cell: ({ row }: any) => {
-        const device = row.original;
+          {new Date(date).toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          })}
+        </span>
+      );
+    },
+  },
+  {
+    id: "status",
+    header: "Status",
+    cell: () => (
+      <span
+        className={`px-2 py-1 rounded-full text-xs font-semibold ${
+          activeTab === "expired"
+            ? "bg-red-100 text-red-700 border border-red-200"
+            : "bg-amber-100 text-amber-700 border border-amber-200"
+        }`}
+      >
+        {activeTab === "expired" ? "Expired" : "Expiring Soon"}
+      </span>
+    ),
+  },
+  // New Action Column for SuperAdmin
+  ...(userRole === "superadmin"
+    ? [
+        {
+          id: "action",
+          header: "Action",
+          cell: ({ row }: any) => (
+            <Button
+              variant="default"
+              size="sm"
+              className=" text-white"
+              onClick={() => {
+                if (onManualRenewal) onManualRenewal(row.original);
+                else alert(`Manual Renew for ${row.original.name}`);
+              }}
+            >
+              Manual Renewal
+            </Button>
+          ),
+        },
+      ]
+    : []),
+  // New Payment Column for Non-SuperAdmin
+  ...(userRole !== "superadmin"
+    ? [
+        {
+          id: "payment",
+          header: "Payment",
+          cell: ({ row }: any) => {
+            const device = row.original;
 
-        if (device.noRenewalNeeded) {
-          return (
-            <span className="text-sm text-gray-500 italic block min-w-[200px]">
-              This device's model does not require yearly renewal.
-            </span>
-          );
-        }
+            if (device.noRenewalNeeded) {
+              return (
+                <span className="text-sm text-gray-500 italic block min-w-[200px]">
+                  This device's model does not require yearly renewal.
+                </span>
+              );
+            }
 
-        return (
-          <Button
-            variant="outline"
-            size="sm"
-            className="border-green-600 text-green-600 hover:bg-green-50 cursor-pointer"
-            onClick={() => {
-              if (onPayNow) onPayNow(device);
-              else alert(`Proceed to Payment for ${device.name}`);
-            }}
-          >
-            Pay Now
-          </Button>
-        );
-      },
-    }] : [])
-  ];
+            return (
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-green-600 text-green-600 hover:bg-green-50 cursor-pointer"
+                onClick={() => {
+                  if (onPayNow) onPayNow(device);
+                  else alert(`Proceed to Payment for ${device.name}`);
+                }}
+              >
+                Pay Now
+              </Button>
+            );
+          },
+        },
+      ]
+    : []),
+];
 
 // DEVICE COLUMNS START
 const getDaysRemaining = (dateStr: string) => {
@@ -559,119 +596,122 @@ const getExpiryStyle = (days: number) => {
 
 export const getDeviceColumns = (
   onEdit: (row: Device) => void,
-  onDelete: (row: Device) => void
+  onDelete: (row: Device) => void,
 ): ColumnDef<Device>[] => [
-    {
-      header: "Device Name",
-      accessorKey: "name",
+  {
+    header: "Device Name",
+    accessorKey: "name",
+  },
+  {
+    header: "Unique Id",
+    accessorKey: "uniqueId",
+  },
+  {
+    header: "Sim No",
+    accessorKey: "sim",
+  },
+  {
+    header: "OverSpeed km/h",
+    accessorKey: "speed",
+  },
+  {
+    header: "Average km/l",
+    accessorKey: "average",
+  },
+
+  {
+    header: "Model",
+    accessorKey: "model",
+  },
+  {
+    header: "Category",
+    accessorKey: "category",
+  },
+  {
+    header: "Key Feature",
+    accessorKey: "keyFeature",
+    cell: ({ row }) => {
+      const value = row.original.keyFeature;
+
+      return (
+        <span
+          className={`px-2 py-1 rounded text-xs font-medium ${
+            value ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"
+          }`}
+        >
+          {value ? "Key switch available" : "Key switch not available"}
+        </span>
+      );
     },
-    {
-      header: "Unique Id",
-      accessorKey: "uniqueId",
-    },
-    {
-      header: "Sim No",
-      accessorKey: "sim",
-    },
-    {
-      header: "OverSpeed km/h",
-      accessorKey: "speed",
-    },
-    {
-      header: "Average km/l",
-      accessorKey: "average",
+  },
+  {
+    id: "school",
+    header: "Admin",
+    accessorFn: (row: Device) => row.schoolId?.schoolName ?? "—",
+  },
+  {
+    id: "branch",
+    header: "User",
+    accessorFn: (row: Device) => row.branchId?.branchName ?? "—",
+  },
+  {
+    id: "route",
+    header: "Route",
+    accessorFn: (row: Device) => row.routeObjId?.routeNumber ?? "—",
+  },
+  {
+    id: "expirationdate",
+    header: "Subscription End",
+    cell: ({ row }: any) => {
+      const value = row.original.expirationdate;
+      if (!value) return "-";
+
+      const date = new Date(value);
+      const daysRemaining = getDaysRemaining(value);
+      const { color, message } = getExpiryStyle(daysRemaining);
+
+      const formattedDate = date.toLocaleString("en-GB", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour12: true,
+        timeZone: "UTC",
+      });
+
+      return (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div
+                className={`px-2 py-1 rounded-md text-sm font-medium inline-block ${color}`}
+              >
+                {formattedDate}
+              </div>
+            </TooltipTrigger>
+
+            <TooltipContent side="top" align="center">
+              <p className="text-sm">{message}</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      );
     },
 
-    {
-      header: "Model",
-      accessorKey: "model",
-    },
-    {
-      header: "Category",
-      accessorKey: "category",
-    },
-    {
-      header: "Key Feature",
-      accessorKey: "keyFeature",
-      cell: ({ row }) => {
-        const value = row.original.keyFeature;
-
-        return (
-          <span
-            className={`px-2 py-1 rounded text-xs font-medium ${value ? "bg-green-100 text-green-700" : "bg-red-100 text-red-600"
-              }`}
-          >
-            {value ? "Key switch available" : "Key switch not available"}
-          </span>
-        );
+    meta: {
+      wrapConfig: {
+        wrap: "break-word",
+        maxWidth: "200px",
       },
     },
-    {
-      id: "school",
-      header: "Admin",
-      accessorFn: (row: Device) => row.schoolId?.schoolName ?? "—",
-    },
-    {
-      id: "branch",
-      header: "User",
-      accessorFn: (row: Device) => row.branchId?.branchName ?? "—",
-    },
-    {
-      id: "route",
-      header: "Route",
-      accessorFn: (row: Device) => row.routeObjId?.routeNumber ?? "—",
-    },
-    {
-      id: "expirationdate",
-      header: "Subscription End",
-      cell: ({ row }: any) => {
-        const value = row.original.expirationdate;
-        if (!value) return "-";
-
-        const date = new Date(value);
-        const daysRemaining = getDaysRemaining(value);
-        const { color, message } = getExpiryStyle(daysRemaining);
-
-        const formattedDate = date.toLocaleString("en-GB", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-          hour12: true,
-          timeZone: "UTC",
-        });
-
-        return (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div
-                  className={`px-2 py-1 rounded-md text-sm font-medium inline-block ${color}`}
-                >
-                  {formattedDate}
-                </div>
-              </TooltipTrigger>
-
-              <TooltipContent side="top" align="center">
-                <p className="text-sm">{message}</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        );
-      },
-
-      meta: {
-        wrapConfig: {
-          wrap: "break-word",
-          maxWidth: "200px",
-        },
-      },
-      enableHiding: true,
-      enableSorting: true,
-    },
-  ];
+    enableHiding: true,
+    enableSorting: true,
+  },
+];
 // DEVICE COLUMNS END
 
-export const getLiveVehicleColumns = (userRole?: string): ColumnDef<LiveTrack>[] => [
+export const getLiveVehicleColumns = (
+  userRole?: string,
+): ColumnDef<LiveTrack>[] => [
   {
     id: "status",
     header: "Status",
@@ -684,14 +724,17 @@ export const getLiveVehicleColumns = (userRole?: string): ColumnDef<LiveTrack>[]
         const imageUrl = `/${validCategory}/side-view/grey.svg`;
 
         return (
-          <div className="flex items-center justify-center flex-shrink-0" title="Subscription Expired">
+          <div
+            className="flex items-center justify-center flex-shrink-0"
+            title="Subscription Expired"
+          >
             <img
               src={imageUrl}
               className="w-16 h-auto max-w-16 min-w-16 opacity-50 grayscale cursor-not-allowed"
               alt="Subscription Expired"
             />
           </div>
-        )
+        );
       }
 
       // Inline computation instead of useMemo (hooks cannot be used in cell renderers)
@@ -705,7 +748,8 @@ export const getLiveVehicleColumns = (userRole?: string): ColumnDef<LiveTrack>[]
         new: `/${validCategory}/side-view/blue.svg`,
       };
       const imageUrl =
-        statusToImageUrl[String(row.original.state)] || statusToImageUrl.inactive;
+        statusToImageUrl[String(row.original.state)] ||
+        statusToImageUrl.inactive;
 
       const lastUpdate = row.original.lastUpdate;
       let isOfflineByTime = false;
@@ -720,7 +764,11 @@ export const getLiveVehicleColumns = (userRole?: string): ColumnDef<LiveTrack>[]
       const showOffline = row.original.status === "offline" || isOfflineByTime;
       return (
         <div className="relative flex items-center justify-center flex-shrink-0">
-          <img src={imageUrl} className="w-16 h-auto max-w-16 min-w-16" alt="vehicle status" />
+          <img
+            src={imageUrl}
+            className="w-16 h-auto max-w-16 min-w-16"
+            alt="vehicle status"
+          />
           {showOffline && (
             <div className="absolute -top-1 -right-1" title="Offline">
               <WifiOff className="w-5 h-5 text-red-500 bg-white rounded-full p-0.5 shadow-sm" />
@@ -813,22 +861,22 @@ export const getLiveVehicleColumns = (userRole?: string): ColumnDef<LiveTrack>[]
     header: "Today's Kms",
     accessorFn: (row: any) => {
       if (row.expired && userRole !== "superadmin") return "-";
-      return row.todayKm ?? "N/A"
+      return row.todayKm ?? "N/A";
     },
     meta: { flex: 1, minWidth: 100, maxWidth: 200 },
     enableHiding: true,
-    enableSorting: true
+    enableSorting: true,
   },
   {
     id: "totalKm",
     header: "Total Km",
     accessorFn: (row: any) => {
       if (row.expired && userRole !== "superadmin") return "-";
-      return row.totalKm ?? "N/A"
+      return row.totalKm ?? "N/A";
     },
     meta: { flex: 1, minWidth: 100, maxWidth: 200 },
     enableHiding: true,
-    enableSorting: false
+    enableSorting: false,
   },
   {
     id: "vehicleLoad",
@@ -892,7 +940,7 @@ export const getLiveVehicleColumns = (userRole?: string): ColumnDef<LiveTrack>[]
                   key={index}
                   className={`w-[4px] h-2 rounded-sm transition-colors duration-200 ${getSegmentColor(
                     index,
-                    filledSegments
+                    filledSegments,
                   )}`}
                 />
               ))}
@@ -925,18 +973,19 @@ export const getLiveVehicleColumns = (userRole?: string): ColumnDef<LiveTrack>[]
           bars.push(
             <div
               key={i}
-              className={`w-1 rounded-sm transition-colors duration-200 ${isActive
-                ? count <= 1
-                  ? "bg-red-500"
-                  : count <= 2
-                    ? "bg-blue-500"
-                    : count <= 3
-                      ? "bg-green-400"
-                      : "bg-green-600"
-                : "bg-gray-200"
-                }`}
+              className={`w-1 rounded-sm transition-colors duration-200 ${
+                isActive
+                  ? count <= 1
+                    ? "bg-red-500"
+                    : count <= 2
+                      ? "bg-blue-500"
+                      : count <= 3
+                        ? "bg-green-400"
+                        : "bg-green-600"
+                  : "bg-gray-200"
+              }`}
               style={{ height }}
-            />
+            />,
           );
         }
 
@@ -1034,412 +1083,413 @@ export const getLiveVehicleColumns = (userRole?: string): ColumnDef<LiveTrack>[]
 
 export const getParentsColumns = (
   onEdit: (row: Parent) => void,
-  onDelete: (row: Parent) => void
+  onDelete: (row: Parent) => void,
 ): ColumnDef<Parent>[] => [
-    {
-      header: "Area Operations Manager Name",
-      accessorKey: "parentName",
-    },
-    {
-      header: "Username",
-      accessorKey: "username",
-    },
-    {
-      header: "Password",
-      accessorKey: "password",
-      cell: ({ row }) => {
-        const [show, setShow] = React.useState(false);
-        const password = row.original.password;
+  {
+    header: "Academic Operations Manager Name",
+    accessorKey: "parentName",
+  },
+  {
+    header: "Username",
+    accessorKey: "username",
+  },
+  {
+    header: "Password",
+    accessorKey: "password",
+    cell: ({ row }) => {
+      const [show, setShow] = React.useState(false);
+      const password = row.original.password;
 
-        return (
-          <div className="flex items-center justify-center gap-2">
-            <span className="font-mono">
-              {show ? password : "•".repeat(password?.length || 8)}
-            </span>
+      return (
+        <div className="flex items-center justify-center gap-2">
+          <span className="font-mono">
+            {show ? password : "•".repeat(password?.length || 8)}
+          </span>
 
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShow((prev) => !prev);
-              }}
-              className="p-1 hover:bg-gray-200 rounded cursor-pointer"
-            >
-              {show ? (
-                <EyeOff className="h-4 w-4 text-gray-700" />
-              ) : (
-                <Eye className="h-4 w-4 text-gray-700" />
-              )}
-            </button>
-          </div>
-        );
-      },
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShow((prev) => !prev);
+            }}
+            className="p-1 hover:bg-gray-200 rounded cursor-pointer"
+          >
+            {show ? (
+              <EyeOff className="h-4 w-4 text-gray-700" />
+            ) : (
+              <Eye className="h-4 w-4 text-gray-700" />
+            )}
+          </button>
+        </div>
+      );
     },
-    {
-      header: "Email",
-      accessorKey: "email",
-    },
-    { header: "Mobile No.", accessorKey: "mobileNo" },
-    {
-      id: "branch",
-      header: "Business Manager",
-      accessorFn: (row: Parent) => row.branchId?.branchName ?? "—",
-    },
-    {
-      id: "registerationDate",
-      headers: "Registeration Date",
-      accessorFn: (row: Parent) => new Date(row.createdAt).toLocaleDateString(),
-    },
-    {
-      header: "Action",
-      cell: ({ row }) => {
-        const data = row.original;
+  },
+  {
+    header: "Email",
+    accessorKey: "email",
+  },
+  { header: "Mobile No.", accessorKey: "mobileNo" },
+  {
+    id: "branch",
+    header: "Business Manager",
+    accessorFn: (row: Parent) => row.branchId?.branchName ?? "—",
+  },
+  {
+    id: "registerationDate",
+    headers: "Registeration Date",
+    accessorFn: (row: Parent) => new Date(row.createdAt).toLocaleDateString(),
+  },
+  {
+    header: "Action",
+    cell: ({ row }) => {
+      const data = row.original;
 
-        return (
-          <div className="flex justify-center gap-2">
-            <button
-              className="bg-blue-500 text-white px-3 py-1 rounded text-xs cursor-pointer"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit(data);
-              }}
-            >
-              Edit
-            </button>
+      return (
+        <div className="flex justify-center gap-2">
+          <button
+            className="bg-blue-500 text-white px-3 py-1 rounded text-xs cursor-pointer"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit(data);
+            }}
+          >
+            Edit
+          </button>
 
-            <button
-              className="bg-red-500 text-white px-3 py-1 rounded text-xs cursor-pointer"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(data);
-              }}
-            >
-              Delete
-            </button>
-          </div>
-        );
-      },
-      enableSorting: false,
+          <button
+            className="bg-red-500 text-white px-3 py-1 rounded text-xs cursor-pointer"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(data);
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      );
     },
-  ];
+    enableSorting: false,
+  },
+];
 
 export const getGeofenceCoumns = (
   onEdit: (row: Geofence) => void,
-  onDelete: (row: Geofence) => void
+  onDelete: (row: Geofence) => void,
 ): ColumnDef<Geofence>[] => [
-    {
-      id: "name",
-      header: "Vehicle Number",
-      accessorFn: (row) => row.route?.device?.name || "N/A",
-      enableHiding: true,
-      enableSorting: true,
-    },
-    {
-      id: "geofenceName",
-      header: "Geofence Name",
-      accessorFn: (row) => row.geofenceName || "N/A",
-      enableHiding: true,
-      enableSorting: true,
-    },
-    {
-      id: "address",
-      headers: "Address",
-      accessorFn: (row) => row.address || "N/A",
-      enableHiding: false,
-      enableSorting: false,
-      meta: { wrapConfig: { wrap: "wrap", minWidth: "360px" } },
-    },
-    {
-      id: "area",
-      header: "Co-ordinates",
-      accessorFn: (row) => row.area?.center[0] + ", " + row.area?.center[1] || "N/A",
-      enableHiding: true,
-      enableSorting: true,
-    },
-    {
-      id: "route",
-      header: "Route Name",
-      accessorFn: (row) => row.route?.routeNumber || "N/A",
-      enableHiding: true,
-      enableSorting: true,
-    },
-    {
-      id: "schoolName",
-      header: "Admin",
-      accessorFn: (row) => row.school?.schoolName || "N/A",
-      enableHiding: true,
-      enableSorting: true,
-    },
-    {
-      id: "branchName",
-      header: "User",
-      accessorFn: (row) => row.branch?.branchName || "N/A",
-      enableHiding: true,
-      enableSorting: true,
-    },
-    // {
-    //   id: "routeNumber",
-    //   header: "Route Number",
-    //   accessorFn: (row) => row.route?.routeNumber || "N/A",
-    //   enableHiding: true,
-    //   enableSorting: true,
-    // },
-    // {
-    //   id: "pickupTime",
-    //   header: "Pickup Time",
-    //   accessorFn: (row) => row.pickupTime || "N/A",
-    //   enableHiding: true,
-    //   enableSorting: true,
-    // },
-    // {
-    //   id: "dropTime",
-    //   header: "Drop Time",
-    //   accessorFn: (row) => row.dropTime || "N/A",
-    //   enableHiding: true,
-    //   enableSorting: true,
-    // },
-    {
-      id: "actions",
-      header: "Actions",
-      cell: ({ row }) => (
-        <div className="flex items-center justify-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit(row.original); // Use the callback
-            }}
-            className="cursor-pointer bg-primary text-white hover:bg-primary/90"
-          >
-            Edit
-          </Button>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete(row.original); // Use the callback
-            }}
-            className="cursor-pointer hover:bg-red-700"
-          >
-            Delete
-          </Button>
-        </div>
-      ),
-      enableSorting: false,
-      enableHiding: false,
-    },
-  ];
+  {
+    id: "name",
+    header: "Vehicle Number",
+    accessorFn: (row) => row.route?.device?.name || "N/A",
+    enableHiding: true,
+    enableSorting: true,
+  },
+  {
+    id: "geofenceName",
+    header: "Geofence Name",
+    accessorFn: (row) => row.geofenceName || "N/A",
+    enableHiding: true,
+    enableSorting: true,
+  },
+  {
+    id: "address",
+    headers: "Address",
+    accessorFn: (row) => row.address || "N/A",
+    enableHiding: false,
+    enableSorting: false,
+    meta: { wrapConfig: { wrap: "wrap", minWidth: "360px" } },
+  },
+  {
+    id: "area",
+    header: "Co-ordinates",
+    accessorFn: (row) =>
+      row.area?.center[0] + ", " + row.area?.center[1] || "N/A",
+    enableHiding: true,
+    enableSorting: true,
+  },
+  {
+    id: "route",
+    header: "Route Name",
+    accessorFn: (row) => row.route?.routeNumber || "N/A",
+    enableHiding: true,
+    enableSorting: true,
+  },
+  {
+    id: "schoolName",
+    header: "Admin",
+    accessorFn: (row) => row.school?.schoolName || "N/A",
+    enableHiding: true,
+    enableSorting: true,
+  },
+  {
+    id: "branchName",
+    header: "User",
+    accessorFn: (row) => row.branch?.branchName || "N/A",
+    enableHiding: true,
+    enableSorting: true,
+  },
+  // {
+  //   id: "routeNumber",
+  //   header: "Route Number",
+  //   accessorFn: (row) => row.route?.routeNumber || "N/A",
+  //   enableHiding: true,
+  //   enableSorting: true,
+  // },
+  // {
+  //   id: "pickupTime",
+  //   header: "Pickup Time",
+  //   accessorFn: (row) => row.pickupTime || "N/A",
+  //   enableHiding: true,
+  //   enableSorting: true,
+  // },
+  // {
+  //   id: "dropTime",
+  //   header: "Drop Time",
+  //   accessorFn: (row) => row.dropTime || "N/A",
+  //   enableHiding: true,
+  //   enableSorting: true,
+  // },
+  {
+    id: "actions",
+    header: "Actions",
+    cell: ({ row }) => (
+      <div className="flex items-center justify-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit(row.original); // Use the callback
+          }}
+          className="cursor-pointer bg-primary text-white hover:bg-primary/90"
+        >
+          Edit
+        </Button>
+        <Button
+          variant="destructive"
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(row.original); // Use the callback
+          }}
+          className="cursor-pointer hover:bg-red-700"
+        >
+          Delete
+        </Button>
+      </div>
+    ),
+    enableSorting: false,
+    enableHiding: false,
+  },
+];
 
 export const getDriverColumns = (
   onEdit: (row: Driver) => void,
-  onDelete: (row: Driver) => void
+  onDelete: (row: Driver) => void,
 ): ColumnDef<Driver>[] => [
-    {
-      header: "Driver Name",
-      accessorKey: "driverName",
-    },
-    {
-      header: "Mobile No",
-      accessorKey: "mobileNo",
-    },
-    {
-      header: "Email",
-      accessorKey: "email",
-    },
-    {
-      id: "School",
-      header: "Admin",
-      accessorFn: (row: Driver) => row.schoolId?.schoolName ?? "—",
-    },
-    {
-      id: "Branch",
-      header: "User",
-      accessorFn: (row: Driver) => row.branchId?.branchName ?? "—",
-    },
-    {
-      id: "vehicleNo",
-      header: "vehicle No",
-      accessorFn: (row: Driver) => row.deviceObjId?.name ?? "—",
-    },
-    {
-      id: "route",
-      header: "Route",
-      accessorFn: (row: Driver) => row.routeObjId?.routeNumber ?? "—",
-    },
-    {
-      header: "Username",
-      accessorKey: "username",
-    },
-    {
-      header: "Password",
-      accessorKey: "password",
-      cell: ({ row }) => {
-        const [show, setShow] = React.useState(false);
-        const password = row.original.password;
+  {
+    header: "Driver Name",
+    accessorKey: "driverName",
+  },
+  {
+    header: "Mobile No",
+    accessorKey: "mobileNo",
+  },
+  {
+    header: "Email",
+    accessorKey: "email",
+  },
+  {
+    id: "School",
+    header: "Admin",
+    accessorFn: (row: Driver) => row.schoolId?.schoolName ?? "—",
+  },
+  {
+    id: "Branch",
+    header: "User",
+    accessorFn: (row: Driver) => row.branchId?.branchName ?? "—",
+  },
+  {
+    id: "vehicleNo",
+    header: "vehicle No",
+    accessorFn: (row: Driver) => row.deviceObjId?.name ?? "—",
+  },
+  {
+    id: "route",
+    header: "Route",
+    accessorFn: (row: Driver) => row.routeObjId?.routeNumber ?? "—",
+  },
+  {
+    header: "Username",
+    accessorKey: "username",
+  },
+  {
+    header: "Password",
+    accessorKey: "password",
+    cell: ({ row }) => {
+      const [show, setShow] = React.useState(false);
+      const password = row.original.password;
 
-        return (
-          <div className="flex items-center justify-center gap-2">
-            <span className="font-mono">
-              {show ? password : "•".repeat(password?.length || 8)}
-            </span>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShow((prev) => !prev);
-              }}
-              className="p-1 hover:bg-gray-200 rounded cursor-pointer"
-            >
-              {show ? (
-                <EyeOff className="h-4 w-4 text-gray-700" />
-              ) : (
-                <Eye className="h-4 w-4 text-gray-700" />
-              )}
-            </button>
-          </div>
-        );
-      },
-    },
-    {
-      id: "registrationDate",
-      header: "Registration Date",
-      accessorFn: (row: Device) => new Date(row.createdAt).toLocaleDateString(),
-    },
-    {
-      id: "actions",
-      header: "Actions",
-      cell: ({ row }) => (
+      return (
         <div className="flex items-center justify-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
+          <span className="font-mono">
+            {show ? password : "•".repeat(password?.length || 8)}
+          </span>
+
+          <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
-              onEdit(row.original); // Use the callback
+              setShow((prev) => !prev);
             }}
-            className="cursor-pointer bg-primary text-white hover:bg-primary/90"
+            className="p-1 hover:bg-gray-200 rounded cursor-pointer"
           >
-            Edit
-          </Button>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete(row.original); // Use the callback
-            }}
-            className="cursor-pointer hover:bg-red-700"
-          >
-            Delete
-          </Button>
+            {show ? (
+              <EyeOff className="h-4 w-4 text-gray-700" />
+            ) : (
+              <Eye className="h-4 w-4 text-gray-700" />
+            )}
+          </button>
         </div>
-      ),
-      enableSorting: false,
-      enableHiding: false,
+      );
     },
-  ];
+  },
+  {
+    id: "registrationDate",
+    header: "Registration Date",
+    accessorFn: (row: Device) => new Date(row.createdAt).toLocaleDateString(),
+  },
+  {
+    id: "actions",
+    header: "Actions",
+    cell: ({ row }) => (
+      <div className="flex items-center justify-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit(row.original); // Use the callback
+          }}
+          className="cursor-pointer bg-primary text-white hover:bg-primary/90"
+        >
+          Edit
+        </Button>
+        <Button
+          variant="destructive"
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(row.original); // Use the callback
+          }}
+          className="cursor-pointer hover:bg-red-700"
+        >
+          Delete
+        </Button>
+      </div>
+    ),
+    enableSorting: false,
+    enableHiding: false,
+  },
+];
 
 export const getSupervisorColumns = (
   onEdit: (row: Supervisor) => void,
-  onDelete: (row: Supervisor) => void
+  onDelete: (row: Supervisor) => void,
 ): ColumnDef<Supervisor>[] => [
-    { header: "Supervisor Name", accessorKey: "supervisorName" },
-    { header: "Email", accessorKey: "email" },
-    { header: "Mobile No", accessorKey: "mobileNo" },
-    { header: "Username", accessorKey: "username" },
-    {
-      header: "Password",
-      accessorKey: "password",
-      cell: ({ row }) => {
-        const [show, setShow] = React.useState(false);
-        const password = row.original.password;
+  { header: "Supervisor Name", accessorKey: "supervisorName" },
+  { header: "Email", accessorKey: "email" },
+  { header: "Mobile No", accessorKey: "mobileNo" },
+  { header: "Username", accessorKey: "username" },
+  {
+    header: "Password",
+    accessorKey: "password",
+    cell: ({ row }) => {
+      const [show, setShow] = React.useState(false);
+      const password = row.original.password;
 
-        return (
-          <div className="flex items-center justify-center gap-2">
-            <span className="font-mono">
-              {show ? password : "•".repeat(password?.length || 8)}
-            </span>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShow((prev) => !prev);
-              }}
-              className="p-1 hover:bg-gray-200 rounded cursor-pointer"
-            >
-              {show ? (
-                <EyeOff className="h-4 w-4 text-gray-700" />
-              ) : (
-                <Eye className="h-4 w-4 text-gray-700" />
-              )}
-            </button>
-          </div>
-        );
-      },
-    },
-    {
-      id: "school",
-      header: "Admin",
-      accessorFn: (row: Supervisor) => row.schoolId?.schoolName ?? "—",
-    },
-    {
-      id: "branch",
-      header: "User",
-      accessorFn: (row: Supervisor) => row.branchId?.branchName ?? "—",
-    },
-    {
-      id: "route",
-      header: "Route",
-      accessorFn: (row: Supervisor) => row.routeObjId?.routeNumber ?? "—",
-    },
-    {
-      id: "vehicleNo",
-      header: "Vehicle No",
-      accessorFn: (row: Supervisor) => row.deviceObjId?.name ?? "—",
-    },
-    {
-      id: "registrationDate",
-      header: "Registration Date",
-      accessorFn: (row: Supervisor) =>
-        new Date(row.createdAt).toLocaleDateString(),
-    },
-    {
-      id: "actions",
-      header: "Actions",
-      cell: ({ row }) => (
+      return (
         <div className="flex items-center justify-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
+          <span className="font-mono">
+            {show ? password : "•".repeat(password?.length || 8)}
+          </span>
+
+          <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
-              onEdit(row.original); // Use the callback
+              setShow((prev) => !prev);
             }}
-            className="cursor-pointer bg-primary text-white hover:bg-primary/90"
+            className="p-1 hover:bg-gray-200 rounded cursor-pointer"
           >
-            Edit
-          </Button>
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete(row.original); // Use the callback
-            }}
-            className="cursor-pointer hover:bg-red-700"
-          >
-            Delete
-          </Button>
+            {show ? (
+              <EyeOff className="h-4 w-4 text-gray-700" />
+            ) : (
+              <Eye className="h-4 w-4 text-gray-700" />
+            )}
+          </button>
         </div>
-      ),
-      enableSorting: false,
-      enableHiding: false,
+      );
     },
-  ];
+  },
+  {
+    id: "school",
+    header: "Admin",
+    accessorFn: (row: Supervisor) => row.schoolId?.schoolName ?? "—",
+  },
+  {
+    id: "branch",
+    header: "User",
+    accessorFn: (row: Supervisor) => row.branchId?.branchName ?? "—",
+  },
+  {
+    id: "route",
+    header: "Route",
+    accessorFn: (row: Supervisor) => row.routeObjId?.routeNumber ?? "—",
+  },
+  {
+    id: "vehicleNo",
+    header: "Vehicle No",
+    accessorFn: (row: Supervisor) => row.deviceObjId?.name ?? "—",
+  },
+  {
+    id: "registrationDate",
+    header: "Registration Date",
+    accessorFn: (row: Supervisor) =>
+      new Date(row.createdAt).toLocaleDateString(),
+  },
+  {
+    id: "actions",
+    header: "Actions",
+    cell: ({ row }) => (
+      <div className="flex items-center justify-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit(row.original); // Use the callback
+          }}
+          className="cursor-pointer bg-primary text-white hover:bg-primary/90"
+        >
+          Edit
+        </Button>
+        <Button
+          variant="destructive"
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(row.original); // Use the callback
+          }}
+          className="cursor-pointer hover:bg-red-700"
+        >
+          Delete
+        </Button>
+      </div>
+    ),
+    enableSorting: false,
+    enableHiding: false,
+  },
+];
 
 export const getStatusReportColumns = (): ColumnDef<StatusReport>[] => [
   {
@@ -1470,8 +1520,9 @@ export const getStatusReportColumns = (): ColumnDef<StatusReport>[] => [
               />
             </TooltipTrigger>
             <TooltipContent
-              className={`font-semibold ${statusColorMap[config.label] ?? "text-gray-600"
-                }`}
+              className={`font-semibold ${
+                statusColorMap[config.label] ?? "text-gray-600"
+              }`}
             >
               {config.label}
             </TooltipContent>
@@ -1530,8 +1581,7 @@ export const getStatusReportColumns = (): ColumnDef<StatusReport>[] => [
   },
   {
     header: "Distance (km)",
-    accessorFn: (row) =>
-      row.distance ? row.distance : 0.00,
+    accessorFn: (row) => (row.distance ? row.distance : 0.0),
   },
   {
     header: "Max Speed",
@@ -1754,146 +1804,142 @@ export const GetAlertsAndEventsReportColumns =
 // Custom expansion column for summary view
 export const GetGeofenceSummaryColumns = (
   expandedRows: Set<string>,
-  toggleRowExpansion: (rowId: string, rowData: GeofenceGroup) => void
+  toggleRowExpansion: (rowId: string, rowData: GeofenceGroup) => void,
 ): ColumnDef<GeofenceExpandedRow>[] => [
-    {
-      id: "expand",
-      header: "",
-      size: 50,
-      cell: ({ row }: { row: { original: GeofenceExpandedRow } }) => {
-        // Don't show expand button for detail/empty/loading rows
-        const data = row.original;
-        if (
-          "isDetailTable" in data ||
-          "isEmpty" in data ||
-          "isLoading" in data
-        ) {
-          return null;
-        }
+  {
+    id: "expand",
+    header: "",
+    size: 50,
+    cell: ({ row }: { row: { original: GeofenceExpandedRow } }) => {
+      // Don't show expand button for detail/empty/loading rows
+      const data = row.original;
+      if ("isDetailTable" in data || "isEmpty" in data || "isLoading" in data) {
+        return null;
+      }
 
-        const isExpanded = expandedRows.has(data.id);
-        const hasEvents = data.events?.length > 0;
+      const isExpanded = expandedRows.has(data.id);
+      const hasEvents = data.events?.length > 0;
 
-        if (!hasEvents) return null;
+      if (!hasEvents) return null;
 
-        return (
-          <div className="flex justify-center">
-            <button
-              onClick={() => toggleRowExpansion(data.id, data)}
-              className="p-1 hover:bg-gray-100 rounded transition-colors cursor-pointer"
-              aria-label={isExpanded ? "Collapse row" : "Expand row"}
-            >
-              <span
-                className={`inline-flex items-center justify-center transition-all duration-300 ease-in-out
+      return (
+        <div className="flex justify-center">
+          <button
+            onClick={() => toggleRowExpansion(data.id, data)}
+            className="p-1 hover:bg-gray-100 rounded transition-colors cursor-pointer"
+            aria-label={isExpanded ? "Collapse row" : "Expand row"}
+          >
+            <span
+              className={`inline-flex items-center justify-center transition-all duration-300 ease-in-out
       ${isExpanded ? "rotate-180 scale-110" : "rotate-0 scale-100"}`}
-              >
-                {isExpanded ? (
-                  <FaMinus className="text-red-500 text-sm transition-opacity duration-200" />
-                ) : (
-                  <FaPlus className="text-green-500 text-sm transition-opacity duration-200" />
-                )}
-              </span>
-            </button>
-          </div>
-        );
-      },
-      enableSorting: false,
+            >
+              {isExpanded ? (
+                <FaMinus className="text-red-500 text-sm transition-opacity duration-200" />
+              ) : (
+                <FaPlus className="text-green-500 text-sm transition-opacity duration-200" />
+              )}
+            </span>
+          </button>
+        </div>
+      );
     },
-    {
-      header: "SN",
-      accessorKey: "sn",
-      size: 80,
-      cell: ({ row }: { row: { original: GeofenceExpandedRow } }) => {
-        if ("sn" in row.original) return row.original.sn;
-        return null;
-      },
+    enableSorting: false,
+  },
+  {
+    header: "SN",
+    accessorKey: "sn",
+    size: 80,
+    cell: ({ row }: { row: { original: GeofenceExpandedRow } }) => {
+      if ("sn" in row.original) return row.original.sn;
+      return null;
     },
-    {
-      id: "vehicleNumber",
-      header: "Vehicle Name",
-      accessorKey: "vehicleName",
-      cell: ({ row }: { row: { original: GeofenceExpandedRow } }) => {
-        if ("vehicleName" in row.original) return row.original.vehicleName;
-        return null;
-      },
+  },
+  {
+    id: "vehicleNumber",
+    header: "Vehicle Name",
+    accessorKey: "vehicleName",
+    cell: ({ row }: { row: { original: GeofenceExpandedRow } }) => {
+      if ("vehicleName" in row.original) return row.original.vehicleName;
+      return null;
     },
-    {
-      header: "Total Events",
-      accessorKey: "eventCount",
-      cell: ({ row }: { row: { original: GeofenceExpandedRow } }) => {
-        if ("eventCount" in row.original) return row.original.eventCount;
-        return null;
-      },
+  },
+  {
+    header: "Total Events",
+    accessorKey: "eventCount",
+    cell: ({ row }: { row: { original: GeofenceExpandedRow } }) => {
+      if ("eventCount" in row.original) return row.original.eventCount;
+      return null;
     },
-  ];
+  },
+];
 
-export const GetGeofenceDetailColumns =
-  (): ColumnDef<GeofenceEventFlat>[] => [
-    { header: "Date", accessorKey: "date" },
-    { header: "Geofence Name", accessorKey: "geofenceName" },
-    {
-      header: "Address",
-      accessorKey: "address",
-      meta: {
-        wrapConfig: { wrap: "wrap", maxWidth: "260px" },
-      },
+export const GetGeofenceDetailColumns = (): ColumnDef<GeofenceEventFlat>[] => [
+  { header: "Date", accessorKey: "date" },
+  { header: "Geofence Name", accessorKey: "geofenceName" },
+  {
+    header: "Address",
+    accessorKey: "address",
+    meta: {
+      wrapConfig: { wrap: "wrap", maxWidth: "260px" },
     },
-    {
-      header: "Event Type",
-      accessorKey: "eventType",
-      cell: ({ getValue }: { getValue: () => any }) => {
-        const value = getValue();
-        return (
-          <span
-            className={`px-2 py-1 rounded text-xs font-medium ${value === "ENTER"
+  },
+  {
+    header: "Event Type",
+    accessorKey: "eventType",
+    cell: ({ getValue }: { getValue: () => any }) => {
+      const value = getValue();
+      return (
+        <span
+          className={`px-2 py-1 rounded text-xs font-medium ${
+            value === "ENTER"
               ? "bg-green-100 text-green-700"
               : "bg-red-100 text-red-700"
-              }`}
-          >
-            {value}
-          </span>
-        );
-      },
+          }`}
+        >
+          {value}
+        </span>
+      );
     },
-    { header: "Geo Type", accessorKey: "geoType" },
-    {
-      header: "Timestamp",
-      accessorKey: "createdAt",
-      cell: ({ getValue }: { getValue: <T>() => T }) => {
-        const value = getValue<string>();
-        if (!value) return "-";
-        return new Date(value).toLocaleString("en-GB", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: true,
-          timeZone: "UTC",
-        });
-      },
+  },
+  { header: "Geo Type", accessorKey: "geoType" },
+  {
+    header: "Timestamp",
+    accessorKey: "createdAt",
+    cell: ({ getValue }: { getValue: <T>() => T }) => {
+      const value = getValue<string>();
+      if (!value) return "-";
+      return new Date(value).toLocaleString("en-GB", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true,
+        timeZone: "UTC",
+      });
     },
-    {
-      header: "Coordinates",
-      accessorKey: "center",
-      cell: ({ getValue }: { getValue: <T>() => T }) => {
-        const value = getValue<string>();
-        if (!value || value === "-") return "-";
-        return (
-          <a
-            href={`https://www.google.com/maps?q=${value}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-600 underline hover:text-blue-800"
-          >
-            {value}
-          </a>
-        );
-      },
+  },
+  {
+    header: "Coordinates",
+    accessorKey: "center",
+    cell: ({ getValue }: { getValue: <T>() => T }) => {
+      const value = getValue<string>();
+      if (!value || value === "-") return "-";
+      return (
+        <a
+          href={`https://www.google.com/maps?q=${value}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-600 underline hover:text-blue-800"
+        >
+          {value}
+        </a>
+      );
     },
-    { header: "Radius (m)", accessorKey: "radius" },
-  ];
+  },
+  { header: "Radius (m)", accessorKey: "radius" },
+];
 
 export const GetTripReportColumns = (): ColumnDef<TripReport>[] => [
   {
@@ -2016,7 +2062,6 @@ export const GetTripReportColumns = (): ColumnDef<TripReport>[] => [
     accessorKey: "avgSpeed",
     cell: ({ getValue }) => `${getValue<number>()} km/h`,
   },
-
 ];
 
 export const getRouteReportColumns = (): ColumnDef<GeofenceAlerts>[] => [
@@ -2037,13 +2082,23 @@ export const getIncidentColumns = (
   canUpdateStatusRow?: (incident: Incident) => boolean,
   onDelete?: (incident: Incident) => void,
   onEscalate?: (incident: Incident, escalatedTo: string) => void,
-  userList?: Array<{ _id?: string; id?: string; name?: string; username?: string; role?: string }>,
+  userList?: Array<{
+    _id?: string;
+    id?: string;
+    name?: string;
+    username?: string;
+    role?: string;
+  }>,
 ): ColumnDef<Incident>[] => [
   {
     accessorKey: "caseId",
     header: "Case ID",
     cell: ({ row }) => {
-      const caseId = row.original.caseId || (row.original._id ? `INC-${row.original._id.slice(-6).toUpperCase()}` : "N/A");
+      const caseId =
+        row.original.caseId ||
+        (row.original._id
+          ? `INC-${row.original._id.slice(-6).toUpperCase()}`
+          : "N/A");
       return (
         <div className="text-center w-full">
           <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 whitespace-nowrap">
@@ -2067,7 +2122,11 @@ export const getIncidentColumns = (
     header: "Centre / School",
     cell: ({ row }) => (
       <div className="text-center w-full">
-        {row.original.centreName || row.original.schoolName || row.original.branchName || (row.original as any).centre || "N/A"}
+        {row.original.centreName ||
+          row.original.schoolName ||
+          row.original.branchName ||
+          (row.original as any).centre ||
+          "N/A"}
       </div>
     ),
   },
@@ -2076,7 +2135,11 @@ export const getIncidentColumns = (
     header: "Incident Type",
     cell: ({ row }) => (
       <div className="whitespace-nowrap mx-auto text-center font-medium">
-        {row.original.incidentType || row.original.subCategory || (row.original as any).type || row.original.category || "N/A"}
+        {row.original.incidentType ||
+          row.original.subCategory ||
+          (row.original as any).type ||
+          row.original.category ||
+          "N/A"}
       </div>
     ),
   },
@@ -2135,10 +2198,13 @@ export const getIncidentColumns = (
         Critical: "bg-red-100 text-red-800 border-red-200",
         critical: "bg-red-100 text-red-800 border-red-200",
       };
-      const badgeStyle = colors[severity] || "bg-gray-100 text-gray-800 border-gray-200";
+      const badgeStyle =
+        colors[severity] || "bg-gray-100 text-gray-800 border-gray-200";
       return (
         <div className="text-center w-full">
-          <span className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border ${badgeStyle}`}>
+          <span
+            className={`px-2.5 py-0.5 text-xs font-semibold rounded-full border ${badgeStyle}`}
+          >
             {severity}
           </span>
         </div>
@@ -2173,11 +2239,15 @@ export const getIncidentColumns = (
     header: "SLA Window",
     cell: ({ row }) => {
       const severity = row.original.severity || "Low";
-      const sla = row.original.sla || (
-        severity === "Critical" ? "2 hrs (immediate)" :
-        severity === "High" ? "24 hrs" :
-        severity === "Medium" ? "48 hrs" : "3 days (72 hrs)"
-      );
+      const sla =
+        row.original.sla ||
+        (severity === "Critical"
+          ? "2 hrs (immediate)"
+          : severity === "High"
+            ? "24 hrs"
+            : severity === "Medium"
+              ? "48 hrs"
+              : "3 days (72 hrs)");
       return (
         <div className="text-center w-full text-xs text-slate-600 font-medium whitespace-nowrap">
           {sla}
@@ -2195,7 +2265,10 @@ export const getIncidentColumns = (
       let colorStyle = "bg-gray-100 text-gray-700 border border-gray-200";
       if (statusLower === "open") {
         colorStyle = "bg-green-100 text-green-700 border border-green-200";
-      } else if (statusLower === "in-progress" || statusLower === "in progress") {
+      } else if (
+        statusLower === "in-progress" ||
+        statusLower === "in progress"
+      ) {
         colorStyle = "bg-blue-100 text-blue-700 border border-blue-200";
       } else if (statusLower === "resolved") {
         colorStyle = "bg-purple-100 text-purple-700 border border-purple-200";
@@ -2229,7 +2302,7 @@ export const getIncidentColumns = (
       );
       const showUpdateStatus = Boolean(
         onUpdateStatus &&
-          (!canUpdateStatusRow || canUpdateStatusRow(row.original)),
+        (!canUpdateStatusRow || canUpdateStatusRow(row.original)),
       );
 
       return (
@@ -2372,7 +2445,7 @@ export const getIncidentColumns = (
 
       let normalizedOwner = rawOwner;
       if (
-        rawOwner === "Area Operations Manager (AOM)" ||
+        rawOwner === "Academic Operations Manager (AOM)" ||
         rawOwner === "AOM (Area Operations)"
       ) {
         normalizedOwner = "AOM";
@@ -2449,7 +2522,7 @@ export const getIncidentColumns = (
 
         const selectedValue = matchedUser
           ? `${matchedUser.name || matchedUser.username} (${normalizePrekRole(matchedUser.role) || matchedUser.role || "User"})`
-          : (rawOwner || normalizedOwner);
+          : rawOwner || normalizedOwner;
 
         const isUserInFiltered = filteredUsers.some((u: any) => {
           const uName = u.name || u.username;
@@ -2475,13 +2548,20 @@ export const getIncidentColumns = (
                   "h-7 text-xs px-2.5 transition-colors",
                   isClosed
                     ? "bg-slate-100 border-slate-200 text-slate-500 font-medium cursor-not-allowed opacity-80 shadow-none hover:bg-slate-100 hover:border-slate-200"
-                    : "bg-blue-50/70 border-blue-200 text-blue-900 font-semibold hover:bg-blue-100 hover:border-blue-300 shadow-2xs cursor-pointer"
+                    : "bg-blue-50/70 border-blue-200 text-blue-900 font-semibold hover:bg-blue-100 hover:border-blue-300 shadow-2xs cursor-pointer",
                 )}
-                title={isClosed ? "Reassignment is disabled for closed cases" : undefined}
+                title={
+                  isClosed
+                    ? "Reassignment is disabled for closed cases"
+                    : undefined
+                }
               >
                 <SelectValue placeholder="Reassign to..." />
               </SelectTrigger>
-              <SelectContent align="center" className="z-50 min-w-[220px] max-h-[300px]">
+              <SelectContent
+                align="center"
+                className="z-50 min-w-[220px] max-h-[300px]"
+              >
                 {filteredUsers.length > 0 ? (
                   <SelectGroup>
                     <SelectLabel className="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 py-1">
@@ -2489,7 +2569,8 @@ export const getIncidentColumns = (
                     </SelectLabel>
                     {filteredUsers.map((u: any) => {
                       const uName = u.name || u.username;
-                      const uRole = normalizePrekRole(u.role) || u.role || "User";
+                      const uRole =
+                        normalizePrekRole(u.role) || u.role || "User";
                       if (!uName) return null;
                       const itemVal = `${uName} (${uRole})`;
                       return (
@@ -2509,7 +2590,10 @@ export const getIncidentColumns = (
                   </div>
                 )}
                 {!isUserInFiltered && selectedValue && (
-                  <SelectItem value={selectedValue} className="text-xs font-medium cursor-pointer">
+                  <SelectItem
+                    value={selectedValue}
+                    className="text-xs font-medium cursor-pointer"
+                  >
                     {selectedValue} (Current)
                   </SelectItem>
                 )}
@@ -2532,98 +2616,108 @@ export const getIncidentColumns = (
 
 export const getAuditColumns = (
   onView?: (row: Audit) => void,
-  onEdit?: (row: Audit) => void
+  onEdit?: (row: Audit) => void,
 ): ColumnDef<Audit>[] => [
-    {
-      header: "School Name",
-      accessorKey: "schoolName",
-      cell: ({ row }) => <span className="font-medium">{row.original.schoolName || "N/A"}</span>,
-    },
-    {
-      header: "Branch Name",
-      accessorKey: "branchName",
-      cell: ({ row }) => <span className="text-gray-600">{row.original.branchName || "N/A"}</span>,
-    },
-    {
-      header: "Status",
-      accessorKey: "status",
-      cell: ({ row }) => {
-        const status = row.original.status?.toLowerCase();
-        const colors: Record<string, string> = {
-          draft: "bg-gray-100 text-gray-700",
-          completed: "bg-green-100 text-green-700",
-          failed: "bg-red-100 text-red-700",
-          "in-progress": "bg-blue-100 text-blue-700",
-        };
-        return (
-          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-tight ${colors[status] || "bg-gray-100 text-gray-700"}`}>
-            {status?.toUpperCase() || "N/A"}
-          </span>
-        );
-      },
-    },
-    {
-      header: "Score",
-      accessorKey: "finalScore",
-      cell: ({ row }) => (
-        <span className="font-bold text-slate-900">
-          {row.original.finalScore ?? "--"}
+  {
+    header: "School Name",
+    accessorKey: "schoolName",
+    cell: ({ row }) => (
+      <span className="font-medium">{row.original.schoolName || "N/A"}</span>
+    ),
+  },
+  {
+    header: "Branch Name",
+    accessorKey: "branchName",
+    cell: ({ row }) => (
+      <span className="text-gray-600">{row.original.branchName || "N/A"}</span>
+    ),
+  },
+  {
+    header: "Status",
+    accessorKey: "status",
+    cell: ({ row }) => {
+      const status = row.original.status?.toLowerCase();
+      const colors: Record<string, string> = {
+        draft: "bg-gray-100 text-gray-700",
+        completed: "bg-green-100 text-green-700",
+        failed: "bg-red-100 text-red-700",
+        "in-progress": "bg-blue-100 text-blue-700",
+      };
+      return (
+        <span
+          className={`px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-tight ${colors[status] || "bg-gray-100 text-gray-700"}`}
+        >
+          {status?.toUpperCase() || "N/A"}
         </span>
-      ),
+      );
     },
-    {
-      header: "Result",
-      accessorKey: "result",
-      cell: ({ row }) => {
-        const result = row.original.result?.toUpperCase();
-        if (!result) return <span className="text-gray-300">--</span>;
-        return (
-          <span className={cn(
+  },
+  {
+    header: "Score",
+    accessorKey: "finalScore",
+    cell: ({ row }) => (
+      <span className="font-bold text-slate-900">
+        {row.original.finalScore ?? "--"}
+      </span>
+    ),
+  },
+  {
+    header: "Result",
+    accessorKey: "result",
+    cell: ({ row }) => {
+      const result = row.original.result?.toUpperCase();
+      if (!result) return <span className="text-gray-300">--</span>;
+      return (
+        <span
+          className={cn(
             "px-2 py-0.5 rounded-md text-[10px] font-black tracking-widest",
-            result === "PASS" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"
-          )}>
-            {result}
-          </span>
-        );
-      },
-    },
-    {
-      header: "Created At",
-      accessorKey: "createdAt",
-      cell: ({ row }) => (
-        <span className="text-gray-500 text-xs font-medium">
-          {new Date(row.original.createdAt).toLocaleDateString("en-GB", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-          })}
-        </span>
-      ),
-    },
-    {
-      header: "Action",
-      cell: ({ row }) => (
-        <div className="flex justify-center gap-2">
-          {row.original.status?.toLowerCase() === "draft" && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-amber-600 border-amber-100 hover:bg-amber-50 h-8 font-bold px-3 rounded-lg"
-              onClick={() => onEdit?.(row.original)}
-            >
-              Edit
-            </Button>
+            result === "PASS"
+              ? "bg-emerald-100 text-emerald-700"
+              : "bg-red-100 text-red-700",
           )}
+        >
+          {result}
+        </span>
+      );
+    },
+  },
+  {
+    header: "Created At",
+    accessorKey: "createdAt",
+    cell: ({ row }) => (
+      <span className="text-gray-500 text-xs font-medium">
+        {new Date(row.original.createdAt).toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        })}
+      </span>
+    ),
+  },
+  {
+    header: "Action",
+    cell: ({ row }) => (
+      <div className="flex justify-center gap-2">
+        {row.original.status?.toLowerCase() === "draft" && (
           <Button
             variant="outline"
             size="sm"
-            className="text-blue-600 border-blue-100 hover:bg-blue-50 h-8 font-bold px-3 rounded-lg group"
-            onClick={() => onView?.(row.original)}
+            className="text-amber-600 border-amber-100 hover:bg-amber-50 h-8 font-bold px-3 rounded-lg"
+            onClick={() => onEdit?.(row.original)}
           >
-            <FileText className="h-3.5 w-3.5 mr-1.5 transition-transform group-hover:scale-110" />
-            Report
+            Edit
           </Button>
-        </div>
-      ),
-    },
-  ];
+        )}
+        <Button
+          variant="outline"
+          size="sm"
+          className="text-blue-600 border-blue-100 hover:bg-blue-50 h-8 font-bold px-3 rounded-lg group"
+          onClick={() => onView?.(row.original)}
+        >
+          <FileText className="h-3.5 w-3.5 mr-1.5 transition-transform group-hover:scale-110" />
+          Report
+        </Button>
+      </div>
+    ),
+  },
+];

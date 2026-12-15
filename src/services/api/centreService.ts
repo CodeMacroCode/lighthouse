@@ -147,4 +147,43 @@ export const centreService = {
   restoreCentre: async (id: string): Promise<CentreMutationResponse> => {
     return await api.put<CentreMutationResponse>(`/centres/${encodeURIComponent(id)}/restore`);
   },
+
+  /**
+   * Bulk import centres from .xlsx, .xls, or .csv file (Central only)
+   * Endpoint: POST /api/centres/bulk-import
+   */
+  bulkImportCentres: async (file: File): Promise<BulkImportCentresResponse> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return await api.post<BulkImportCentresResponse>("/centres/bulk-import", formData);
+  },
 };
+
+export interface BulkImportCentresResponse {
+  success: boolean;
+  message?: string;
+  summary?: {
+    totalRows: number;
+    createdCount: number;
+    failedCount: number;
+  };
+  created?: Array<{
+    row: number;
+    id: string;
+    name: string;
+    code: string;
+    zone: string;
+    state: string;
+    city?: string;
+    cluster?: string;
+    isActive?: boolean;
+  }>;
+  failed?: Array<{
+    row: number;
+    name?: string;
+    code?: string;
+    zone?: string;
+    state?: string;
+    reason: string;
+  }>;
+}

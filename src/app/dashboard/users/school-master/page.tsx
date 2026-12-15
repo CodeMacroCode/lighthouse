@@ -385,6 +385,7 @@ export default function SchoolMaster() {
         username: newSchool.username,
         password: newSchool.password,
         email: newSchool.email,
+        phone: newSchool.mobileNo || newSchool.phone,
         role: "National Head",
         ...newSchool,
       });
@@ -687,6 +688,17 @@ export default function SchoolMaster() {
                             name="email"
                             type="email"
                             placeholder="Enter email address"
+                            required
+                          />
+                        </div>
+
+                        <div className="grid gap-2">
+                          <Label htmlFor="mobileNo">Phone No. *</Label>
+                          <Input
+                            id="mobileNo"
+                            name="mobileNo"
+                            type="tel"
+                            placeholder="Enter phone number"
                             required
                           />
                         </div>

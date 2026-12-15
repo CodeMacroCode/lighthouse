@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useMemo } from "react";
 import {
-  AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
+AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
+XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
 } from "recharts";
 import {
-  AlertTriangle, CheckCircle2, Clock, FolderOpen, ShieldAlert,
-  Plus, Search, ChevronRight, MapPin, FileWarning, X
+AlertTriangle, CheckCircle2, Clock, FolderOpen, ShieldAlert,
+Plus, Search, ChevronRight, MapPin, FileWarning, X
 } from "lucide-react";
 
-/* ---------------- design tokens ---------------- */
+/_ ---------------- design tokens ---------------- _/
 const INK = "#0F1B2D";
 const STEEL = "#1F3A5F";
 const BG = "#F5F6F8";
@@ -23,293 +23,291 @@ const REGIONS = ["North", "South", "East", "West", "Central"];
 const ROLES = ["RSO", "AOM", "BM"];
 
 const INCIDENT_TYPES = [
-  { name: "Accident", severity: "Medium" },
-  { name: "Behavioural Issue", severity: "Low" },
-  { name: "Corporal Punishment", severity: "Critical" },
-  { name: "Health Problem", severity: "Medium" },
-  { name: "POCSO", severity: "Critical" },
-  { name: "Unsubstantiated Claims", severity: "High" },
-  { name: "Misconduct", severity: "Medium" },
-  { name: "Near Miss", severity: "Low" },
-  { name: "Theft", severity: "Low" },
-  { name: "Other", severity: "Medium" },
+{ name: "Accident", severity: "Medium" },
+{ name: "Behavioural Issue", severity: "Low" },
+{ name: "Corporal Punishment", severity: "Critical" },
+{ name: "Health Problem", severity: "Medium" },
+{ name: "POCSO", severity: "Critical" },
+{ name: "Unsubstantiated Claims", severity: "High" },
+{ name: "Misconduct", severity: "Medium" },
+{ name: "Near Miss", severity: "Low" },
+{ name: "Theft", severity: "Low" },
+{ name: "Other", severity: "Medium" },
 ];
 
-/* Illustrative national dataset — 23 states/UTs mapped to a simplified tile grid.
-   Replace with your live reporting database at rollout; this is for concept demo only. */
+/_ Illustrative national dataset — 23 states/UTs mapped to a simplified tile grid.
+Replace with your live reporting database at rollout; this is for concept demo only. _/
 const STATE_DATA = [
-  { state: "J&K", zone: "North", row: 0, col: 3, centres: 22, incidents: 3 },
-  { state: "Punjab", zone: "North", row: 1, col: 2, centres: 58, incidents: 6 },
-  { state: "Himachal", zone: "North", row: 1, col: 3, centres: 19, incidents: 2 },
-  { state: "Uttarakhand", zone: "North", row: 1, col: 4, centres: 24, incidents: 4 },
-  { state: "Haryana", zone: "North", row: 2, col: 2, centres: 71, incidents: 9 },
-  { state: "Delhi NCR", zone: "North", row: 2, col: 3, centres: 96, incidents: 14 },
-  { state: "Uttar Pradesh", zone: "North", row: 2, col: 4, centres: 168, incidents: 27 },
-  { state: "Rajasthan", zone: "West", row: 2, col: 1, centres: 84, incidents: 11 },
-  { state: "Bihar", zone: "East", row: 2, col: 5, centres: 92, incidents: 16 },
-  { state: "Assam", zone: "East", row: 2, col: 6, centres: 31, incidents: 5 },
-  { state: "Gujarat", zone: "West", row: 3, col: 1, centres: 103, incidents: 9 },
-  { state: "Madhya Pradesh", zone: "Central", row: 3, col: 3, centres: 89, incidents: 13 },
-  { state: "Jharkhand", zone: "East", row: 3, col: 4, centres: 44, incidents: 8 },
-  { state: "West Bengal", zone: "East", row: 3, col: 5, centres: 97, incidents: 12 },
-  { state: "Maharashtra", zone: "West", row: 4, col: 2, centres: 176, incidents: 15 },
-  { state: "Chhattisgarh", zone: "Central", row: 4, col: 3, centres: 38, incidents: 6 },
-  { state: "Odisha", zone: "East", row: 4, col: 4, centres: 61, incidents: 10 },
-  { state: "Goa", zone: "West", row: 5, col: 1, centres: 12, incidents: 1 },
-  { state: "Karnataka", zone: "South", row: 5, col: 2, centres: 141, incidents: 10 },
-  { state: "Telangana", zone: "South", row: 5, col: 3, centres: 78, incidents: 7 },
-  { state: "Andhra Pradesh", zone: "South", row: 5, col: 4, centres: 86, incidents: 9 },
-  { state: "Kerala", zone: "South", row: 6, col: 2, centres: 67, incidents: 4 },
-  { state: "Tamil Nadu", zone: "South", row: 6, col: 3, centres: 143, incidents: 11 },
+{ state: "J&K", zone: "North", row: 0, col: 3, centres: 22, incidents: 3 },
+{ state: "Punjab", zone: "North", row: 1, col: 2, centres: 58, incidents: 6 },
+{ state: "Himachal", zone: "North", row: 1, col: 3, centres: 19, incidents: 2 },
+{ state: "Uttarakhand", zone: "North", row: 1, col: 4, centres: 24, incidents: 4 },
+{ state: "Haryana", zone: "North", row: 2, col: 2, centres: 71, incidents: 9 },
+{ state: "Delhi NCR", zone: "North", row: 2, col: 3, centres: 96, incidents: 14 },
+{ state: "Uttar Pradesh", zone: "North", row: 2, col: 4, centres: 168, incidents: 27 },
+{ state: "Rajasthan", zone: "West", row: 2, col: 1, centres: 84, incidents: 11 },
+{ state: "Bihar", zone: "East", row: 2, col: 5, centres: 92, incidents: 16 },
+{ state: "Assam", zone: "East", row: 2, col: 6, centres: 31, incidents: 5 },
+{ state: "Gujarat", zone: "West", row: 3, col: 1, centres: 103, incidents: 9 },
+{ state: "Madhya Pradesh", zone: "Central", row: 3, col: 3, centres: 89, incidents: 13 },
+{ state: "Jharkhand", zone: "East", row: 3, col: 4, centres: 44, incidents: 8 },
+{ state: "West Bengal", zone: "East", row: 3, col: 5, centres: 97, incidents: 12 },
+{ state: "Maharashtra", zone: "West", row: 4, col: 2, centres: 176, incidents: 15 },
+{ state: "Chhattisgarh", zone: "Central", row: 4, col: 3, centres: 38, incidents: 6 },
+{ state: "Odisha", zone: "East", row: 4, col: 4, centres: 61, incidents: 10 },
+{ state: "Goa", zone: "West", row: 5, col: 1, centres: 12, incidents: 1 },
+{ state: "Karnataka", zone: "South", row: 5, col: 2, centres: 141, incidents: 10 },
+{ state: "Telangana", zone: "South", row: 5, col: 3, centres: 78, incidents: 7 },
+{ state: "Andhra Pradesh", zone: "South", row: 5, col: 4, centres: 86, incidents: 9 },
+{ state: "Kerala", zone: "South", row: 6, col: 2, centres: 67, incidents: 4 },
+{ state: "Tamil Nadu", zone: "South", row: 6, col: 3, centres: 143, incidents: 11 },
 ];
 
-function rateOf(s) { return Math.round((s.incidents / s.centres) * 1000) / 10; }
+function rateOf(s) { return Math.round((s.incidents / s.centres) \* 1000) / 10; }
 function rateColor(rate) {
-  if (rate >= 14) return "#7C2D2D";
-  if (rate >= 10) return "#C05621";
-  if (rate >= 6) return "#B7791F";
-  return "#2F855A";
+if (rate >= 14) return "#7C2D2D";
+if (rate >= 10) return "#C05621";
+if (rate >= 6) return "#B7791F";
+return "#2F855A";
 }
 
 const ESCALATION_MATRIX = [
-  { severity: "Low", owner: "Branch Manager (BM)", sla: "3 working days",
-    action: "Log the case, investigate locally, resolve and close. Include in weekly summary to AOM." },
-  { severity: "Medium", owner: "Area Operations Manager (AOM)", sla: "48 hours",
-    action: "Review with BM, agree corrective action, keep RSO informed via weekly rollup." },
-  { severity: "High", owner: "Regional Safety Officer (RSO)", sla: "24 hours",
-    action: "Lead investigation directly, initiate parent/guardian communication, notify Central Safety Team." },
-  { severity: "Critical", owner: "Central Safety & Compliance", sla: "2 hours — immediate",
-    action: "RSO and Central notified simultaneously. Mandatory / statutory reporting triggered (e.g. POCSO, Corporal Punishment)." },
+{ severity: "Low", owner: "Branch Manager (BM)", sla: "3 working days",
+action: "Log the case, investigate locally, resolve and close. Include in weekly summary to AOM." },
+{ severity: "Medium", owner: "Academic Operations Manager (AOM)", sla: "48 hours",
+action: "Review with BM, agree corrective action, keep RSO informed via weekly rollup." },
+{ severity: "High", owner: "Regional Safety Officer (RSO)", sla: "24 hours",
+action: "Lead investigation directly, initiate parent/guardian communication, notify Central Safety Team." },
+{ severity: "Critical", owner: "Central Safety & Compliance", sla: "2 hours — immediate",
+action: "RSO and Central notified simultaneously. Mandatory / statutory reporting triggered (e.g. POCSO, Corporal Punishment)." },
 ];
 
 const SAMPLE_SEED = [
-  { id: "PK-NOR-0001", region: "North", type: "Accident", severity: "Medium", status: "Closed", date: "2026-03-04", reportedByName: "A. Verma", reportedByRole: "BM", description: "Minor fall on playground during outdoor play, first aid given." },
-  { id: "PK-SOU-0002", region: "South", type: "Near Miss", severity: "Low", status: "Closed", date: "2026-03-11", reportedByName: "R. Iyer", reportedByRole: "BM", description: "Unlatched gate noticed and secured before any child reached it." },
-  { id: "PK-EAS-0003", region: "East", type: "Behavioural Issue", severity: "Low", status: "Open", date: "2026-04-02", reportedByName: "S. Nair", reportedByRole: "AOM", description: "Repeated biting incident between two toddlers, parents informed." },
-  { id: "PK-WES-0004", region: "West", type: "Health Problem", severity: "Medium", status: "Closed", date: "2026-04-14", reportedByName: "P. Shah", reportedByRole: "BM", description: "Fever spike, parent contacted and child sent home." },
-  { id: "PK-CEN-0005", region: "Central", type: "Unsubstantiated Claims", severity: "High", status: "Open", date: "2026-05-06", reportedByName: "M. Das", reportedByRole: "RSO", description: "Claim raised by a parent, under review, no evidence found so far." },
-  { id: "PK-NOR-0006", region: "North", type: "Misconduct", severity: "Medium", status: "Open", date: "2026-05-19", reportedByName: "A. Verma", reportedByRole: "AOM", description: "Staff conduct concern raised, HR informed, review in progress." },
+{ id: "PK-NOR-0001", region: "North", type: "Accident", severity: "Medium", status: "Closed", date: "2026-03-04", reportedByName: "A. Verma", reportedByRole: "BM", description: "Minor fall on playground during outdoor play, first aid given." },
+{ id: "PK-SOU-0002", region: "South", type: "Near Miss", severity: "Low", status: "Closed", date: "2026-03-11", reportedByName: "R. Iyer", reportedByRole: "BM", description: "Unlatched gate noticed and secured before any child reached it." },
+{ id: "PK-EAS-0003", region: "East", type: "Behavioural Issue", severity: "Low", status: "Open", date: "2026-04-02", reportedByName: "S. Nair", reportedByRole: "AOM", description: "Repeated biting incident between two toddlers, parents informed." },
+{ id: "PK-WES-0004", region: "West", type: "Health Problem", severity: "Medium", status: "Closed", date: "2026-04-14", reportedByName: "P. Shah", reportedByRole: "BM", description: "Fever spike, parent contacted and child sent home." },
+{ id: "PK-CEN-0005", region: "Central", type: "Unsubstantiated Claims", severity: "High", status: "Open", date: "2026-05-06", reportedByName: "M. Das", reportedByRole: "RSO", description: "Claim raised by a parent, under review, no evidence found so far." },
+{ id: "PK-NOR-0006", region: "North", type: "Misconduct", severity: "Medium", status: "Open", date: "2026-05-19", reportedByName: "A. Verma", reportedByRole: "AOM", description: "Staff conduct concern raised, HR informed, review in progress." },
 ];
 
-/* ---------------- helpers ---------------- */
+/_ ---------------- helpers ---------------- _/
 const fontLinkId = "prek-dashboard-fonts";
 function useFonts() {
-  useEffect(() => {
-    if (document.getElementById(fontLinkId)) return;
-    const link = document.createElement("link");
-    link.id = fontLinkId;
-    link.rel = "stylesheet";
-    link.href = "https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap";
-    document.head.appendChild(link);
-  }, []);
+useEffect(() => {
+if (document.getElementById(fontLinkId)) return;
+const link = document.createElement("link");
+link.id = fontLinkId;
+link.rel = "stylesheet";
+link.href = "https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap";
+document.head.appendChild(link);
+}, []);
 }
 
 function monthLabel(dateStr) {
-  const d = new Date(dateStr + "T00:00:00");
-  return d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+const d = new Date(dateStr + "T00:00:00");
+return d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
 }
 function monthKey(dateStr) {
-  const d = new Date(dateStr + "T00:00:00");
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+const d = new Date(dateStr + "T00:00:00");
+return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 function keyLabel(key) {
-  const [y, m] = key.split("-").map(Number);
-  const d = new Date(y, m - 1, 1);
-  return d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+const [y, m] = key.split("-").map(Number);
+const d = new Date(y, m - 1, 1);
+return d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
 }
 
 function Badge({ text, color }) {
-  return (
-    <span
-      className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold tracking-wide"
-      style={{ background: `${color}1A`, color, fontFamily: "Inter" }}
-    >
-      {text}
-    </span>
-  );
+return (
+<span
+className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold tracking-wide"
+style={{ background: `${color}1A`, color, fontFamily: "Inter" }} >
+{text}
+</span>
+);
 }
 
-/* ---------------- main component ---------------- */
+/_ ---------------- main component ---------------- _/
 export default function IncidentDashboard() {
-  useFonts();
-  const [incidents, setIncidents] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [saveError, setSaveError] = useState(false);
-  const [activeRegion, setActiveRegion] = useState("All");
-  const [activeMonth, setActiveMonth] = useState("All");
-  const [tab, setTab] = useState("national");
-  const [logFilter, setLogFilter] = useState("All");
-  const [logSearch, setLogSearch] = useState("");
-  const [toast, setToast] = useState("");
+useFonts();
+const [incidents, setIncidents] = useState([]);
+const [loading, setLoading] = useState(true);
+const [saveError, setSaveError] = useState(false);
+const [activeRegion, setActiveRegion] = useState("All");
+const [activeMonth, setActiveMonth] = useState("All");
+const [tab, setTab] = useState("national");
+const [logFilter, setLogFilter] = useState("All");
+const [logSearch, setLogSearch] = useState("");
+const [toast, setToast] = useState("");
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const res = await window.storage.get("incidents", true);
-        setIncidents(res ? JSON.parse(res.value) : SAMPLE_SEED);
-        if (!res) await window.storage.set("incidents", JSON.stringify(SAMPLE_SEED), true);
-      } catch (e) {
-        setIncidents(SAMPLE_SEED);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+useEffect(() => {
+(async () => {
+try {
+const res = await window.storage.get("incidents", true);
+setIncidents(res ? JSON.parse(res.value) : SAMPLE_SEED);
+if (!res) await window.storage.set("incidents", JSON.stringify(SAMPLE_SEED), true);
+} catch (e) {
+setIncidents(SAMPLE_SEED);
+} finally {
+setLoading(false);
+}
+})();
+}, []);
 
-  async function persist(list) {
-    setIncidents(list);
-    try {
-      const ok = await window.storage.set("incidents", JSON.stringify(list), true);
-      if (!ok) setSaveError(true);
-    } catch (e) {
-      setSaveError(true);
-    }
-  }
+async function persist(list) {
+setIncidents(list);
+try {
+const ok = await window.storage.set("incidents", JSON.stringify(list), true);
+if (!ok) setSaveError(true);
+} catch (e) {
+setSaveError(true);
+}
+}
 
-  function showToast(msg) {
-    setToast(msg);
-    setTimeout(() => setToast(""), 2600);
-  }
+function showToast(msg) {
+setToast(msg);
+setTimeout(() => setToast(""), 2600);
+}
 
-  async function addIncident(newCase) {
-    const seq = incidents.length + 1;
-    const id = `PK-${newCase.region.slice(0, 3).toUpperCase()}-${String(seq).padStart(4, "0")}`;
-    const full = { ...newCase, id };
-    await persist([full, ...incidents]);
-    showToast(`Case ${id} logged and routed to ${ESCALATION_MATRIX.find(e => e.severity === newCase.severity).owner}`);
-    setTab("log");
-  }
+async function addIncident(newCase) {
+const seq = incidents.length + 1;
+const id = `PK-${newCase.region.slice(0, 3).toUpperCase()}-${String(seq).padStart(4, "0")}`;
+const full = { ...newCase, id };
+await persist([full, ...incidents]);
+showToast(`Case ${id} logged and routed to ${ESCALATION_MATRIX.find(e => e.severity === newCase.severity).owner}`);
+setTab("log");
+}
 
-  async function toggleStatus(id) {
-    const list = incidents.map(i => i.id === id ? { ...i, status: i.status === "Open" ? "Closed" : "Open" } : i);
-    await persist(list);
-  }
+async function toggleStatus(id) {
+const list = incidents.map(i => i.id === id ? { ...i, status: i.status === "Open" ? "Closed" : "Open" } : i);
+await persist(list);
+}
 
-  const regionFiltered = useMemo(
-    () => activeRegion === "All" ? incidents : incidents.filter(i => i.region === activeRegion),
-    [incidents, activeRegion]
-  );
+const regionFiltered = useMemo(
+() => activeRegion === "All" ? incidents : incidents.filter(i => i.region === activeRegion),
+[incidents, activeRegion]
+);
 
-  const filtered = useMemo(
-    () => regionFiltered.filter(i => activeMonth === "All" || monthKey(i.date) === activeMonth),
-    [regionFiltered, activeMonth]
-  );
+const filtered = useMemo(
+() => regionFiltered.filter(i => activeMonth === "All" || monthKey(i.date) === activeMonth),
+[regionFiltered, activeMonth]
+);
 
-  const monthOptions = useMemo(() => {
-    const map = new Map();
-    incidents.forEach(i => {
-      const k = monthKey(i.date);
-      if (!map.has(k)) map.set(k, keyLabel(k));
-    });
-    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([key, label]) => ({ key, label }));
-  }, [incidents]);
+const monthOptions = useMemo(() => {
+const map = new Map();
+incidents.forEach(i => {
+const k = monthKey(i.date);
+if (!map.has(k)) map.set(k, keyLabel(k));
+});
+return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(([key, label]) => ({ key, label }));
+}, [incidents]);
 
-  const monthlySummary = useMemo(() => {
-    const map = {};
-    regionFiltered.forEach(i => {
-      const k = monthKey(i.date);
-      if (!map[k]) map[k] = { key: k, label: keyLabel(k), total: 0, open: 0, closed: 0, Low: 0, Medium: 0, High: 0, Critical: 0 };
-      map[k].total += 1;
-      map[k][i.status === "Open" ? "open" : "closed"] += 1;
-      map[k][i.severity] += 1;
-    });
-    return Object.values(map).sort((a, b) => a.key.localeCompare(b.key));
-  }, [regionFiltered]);
+const monthlySummary = useMemo(() => {
+const map = {};
+regionFiltered.forEach(i => {
+const k = monthKey(i.date);
+if (!map[k]) map[k] = { key: k, label: keyLabel(k), total: 0, open: 0, closed: 0, Low: 0, Medium: 0, High: 0, Critical: 0 };
+map[k].total += 1;
+map[k][i.status === "Open" ? "open" : "closed"] += 1;
+map[k][i.severity] += 1;
+});
+return Object.values(map).sort((a, b) => a.key.localeCompare(b.key));
+}, [regionFiltered]);
 
-  const kpis = useMemo(() => {
-    const total = filtered.length;
-    const open = filtered.filter(i => i.status === "Open").length;
-    const critical = filtered.filter(i => i.severity === "High" || i.severity === "Critical").length;
-    const closed = total - open;
-    const closureRate = total ? Math.round((closed / total) * 100) : 100;
-    return { total, open, critical, closureRate };
-  }, [filtered]);
+const kpis = useMemo(() => {
+const total = filtered.length;
+const open = filtered.filter(i => i.status === "Open").length;
+const critical = filtered.filter(i => i.severity === "High" || i.severity === "Critical").length;
+const closed = total - open;
+const closureRate = total ? Math.round((closed / total) \* 100) : 100;
+return { total, open, critical, closureRate };
+}, [filtered]);
 
-  const trendData = useMemo(() => {
-    const map = {};
-    filtered.forEach(i => {
-      const k = monthKey(i.date);
-      if (!map[k]) map[k] = { key: k, label: monthLabel(i.date), Low: 0, Medium: 0, High: 0, Critical: 0 };
-      map[k][i.severity] += 1;
-    });
-    return Object.values(map).sort((a, b) => a.key.localeCompare(b.key));
-  }, [filtered]);
+const trendData = useMemo(() => {
+const map = {};
+filtered.forEach(i => {
+const k = monthKey(i.date);
+if (!map[k]) map[k] = { key: k, label: monthLabel(i.date), Low: 0, Medium: 0, High: 0, Critical: 0 };
+map[k][i.severity] += 1;
+});
+return Object.values(map).sort((a, b) => a.key.localeCompare(b.key));
+}, [filtered]);
 
-  const typeData = useMemo(() => {
-    const map = {};
-    filtered.forEach(i => { map[i.type] = (map[i.type] || 0) + 1; });
-    return INCIDENT_TYPES.map(t => ({ name: t.name, count: map[t.name] || 0 })).filter(t => t.count > 0)
-      .sort((a, b) => b.count - a.count);
-  }, [filtered]);
+const typeData = useMemo(() => {
+const map = {};
+filtered.forEach(i => { map[i.type] = (map[i.type] || 0) + 1; });
+return INCIDENT_TYPES.map(t => ({ name: t.name, count: map[t.name] || 0 })).filter(t => t.count > 0)
+.sort((a, b) => b.count - a.count);
+}, [filtered]);
 
-  const regionData = useMemo(() => {
-    return REGIONS.map(r => {
-      const list = incidents.filter(i => i.region === r);
-      const closed = list.filter(i => i.status === "Closed").length;
-      return { name: r, total: list.length, closureRate: list.length ? Math.round((closed / list.length) * 100) : 100 };
-    });
-  }, [incidents]);
+const regionData = useMemo(() => {
+return REGIONS.map(r => {
+const list = incidents.filter(i => i.region === r);
+const closed = list.filter(i => i.status === "Closed").length;
+return { name: r, total: list.length, closureRate: list.length ? Math.round((closed / list.length) \* 100) : 100 };
+});
+}, [incidents]);
 
-  const severityPie = useMemo(() => {
-    return SEVERITY_LEVELS.map(s => ({ name: s, value: filtered.filter(i => i.severity === s).length }))
-      .filter(s => s.value > 0);
-  }, [filtered]);
+const severityPie = useMemo(() => {
+return SEVERITY_LEVELS.map(s => ({ name: s, value: filtered.filter(i => i.severity === s).length }))
+.filter(s => s.value > 0);
+}, [filtered]);
 
-  const heatmap = useMemo(() => {
-    const regionsShown = activeRegion === "All" ? REGIONS : [activeRegion];
-    return INCIDENT_TYPES.map(t => {
-      const row = { type: t.name };
-      let rowTotal = 0;
-      regionsShown.forEach(r => {
-        const c = incidents.filter(i => i.region === r && i.type === t.name).length;
-        row[r] = c;
-        rowTotal += c;
-      });
-      row.total = rowTotal;
-      return row;
-    }).filter(r => r.total > 0);
-  }, [incidents, activeRegion]);
+const heatmap = useMemo(() => {
+const regionsShown = activeRegion === "All" ? REGIONS : [activeRegion];
+return INCIDENT_TYPES.map(t => {
+const row = { type: t.name };
+let rowTotal = 0;
+regionsShown.forEach(r => {
+const c = incidents.filter(i => i.region === r && i.type === t.name).length;
+row[r] = c;
+rowTotal += c;
+});
+row.total = rowTotal;
+return row;
+}).filter(r => r.total > 0);
+}, [incidents, activeRegion]);
 
-  const logRows = useMemo(() => {
-    return filtered
-      .filter(i => logFilter === "All" || i.status === logFilter)
-      .filter(i => !logSearch || i.id.toLowerCase().includes(logSearch.toLowerCase()) || i.description.toLowerCase().includes(logSearch.toLowerCase()))
-      .sort((a, b) => b.date.localeCompare(a.date));
-  }, [filtered, logFilter, logSearch]);
+const logRows = useMemo(() => {
+return filtered
+.filter(i => logFilter === "All" || i.status === logFilter)
+.filter(i => !logSearch || i.id.toLowerCase().includes(logSearch.toLowerCase()) || i.description.toLowerCase().includes(logSearch.toLowerCase()))
+.sort((a, b) => b.date.localeCompare(a.date));
+}, [filtered, logFilter, logSearch]);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: BG, fontFamily: "Inter" }}>
-        <div style={{ color: MUTED }}>Loading incident portal…</div>
-      </div>
-    );
-  }
+if (loading) {
+return (
+<div className="min-h-screen flex items-center justify-center" style={{ background: BG, fontFamily: "Inter" }}>
+<div style={{ color: MUTED }}>Loading incident portal…</div>
+</div>
+);
+}
 
-  return (
-    <div className="min-h-screen w-full" style={{ background: BG, fontFamily: "Inter" }}>
-      {/* header */}
-      <div style={{ background: INK }} className="w-full">
-        <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between flex-wrap gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <ShieldAlert size={20} color="#E8843A" />
-              <span style={{ fontFamily: "Archivo", fontWeight: 800, letterSpacing: "0.02em", color: "#fff" }} className="text-lg">
-                PRE-K DIVISION — NATIONAL INCIDENT &amp; SAFETY PORTAL
-              </span>
-            </div>
-            <div style={{ color: "#9AA7BD", fontFamily: "IBM Plex Mono" }} className="text-xs mt-1">
-              ~2,000 centres · 5 zones · logged by RSO / AOM / BM · live case tracking
-            </div>
-          </div>
-          <button
-            onClick={() => setTab("report")}
-            className="flex items-center gap-2 px-4 py-2 rounded font-semibold text-sm"
-            style={{ background: "#E8843A", color: INK, fontFamily: "Inter" }}
-          >
-            <Plus size={16} /> Report Incident
-          </button>
-        </div>
-      </div>
+return (
+<div className="min-h-screen w-full" style={{ background: BG, fontFamily: "Inter" }}>
+{/_ header _/}
+<div style={{ background: INK }} className="w-full">
+<div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between flex-wrap gap-3">
+<div>
+<div className="flex items-center gap-2">
+<ShieldAlert size={20} color="#E8843A" />
+<span style={{ fontFamily: "Archivo", fontWeight: 800, letterSpacing: "0.02em", color: "#fff" }} className="text-lg">
+PRE-K DIVISION — NATIONAL INCIDENT &amp; SAFETY PORTAL
+</span>
+</div>
+<div style={{ color: "#9AA7BD", fontFamily: "IBM Plex Mono" }} className="text-xs mt-1">
+~2,000 centres · 5 zones · logged by RSO / AOM / BM · live case tracking
+</div>
+</div>
+<button
+onClick={() => setTab("report")}
+className="flex items-center gap-2 px-4 py-2 rounded font-semibold text-sm"
+style={{ background: "#E8843A", color: INK, fontFamily: "Inter" }} >
+<Plus size={16} /> Report Incident
+</button>
+</div>
+</div>
 
       {/* zone tabs */}
       {tab !== "national" && (
@@ -412,44 +410,45 @@ export default function IncidentDashboard() {
         </div>
       )}
     </div>
-  );
+
+);
 }
 
-/* ---------------- national tab ---------------- */
+/_ ---------------- national tab ---------------- _/
 function NationalView({ onSelectZone }) {
-  const [selected, setSelected] = useState(null);
+const [selected, setSelected] = useState(null);
 
-  const totals = useMemo(() => {
-    const centres = STATE_DATA.reduce((a, s) => a + s.centres, 0);
-    const incidents = STATE_DATA.reduce((a, s) => a + s.incidents, 0);
-    const rate = Math.round((incidents / centres) * 1000) / 10;
-    return { centres, incidents, rate };
-  }, []);
+const totals = useMemo(() => {
+const centres = STATE_DATA.reduce((a, s) => a + s.centres, 0);
+const incidents = STATE_DATA.reduce((a, s) => a + s.incidents, 0);
+const rate = Math.round((incidents / centres) \* 1000) / 10;
+return { centres, incidents, rate };
+}, []);
 
-  const zoneTotals = useMemo(() => {
-    return REGIONS.map(z => {
-      const list = STATE_DATA.filter(s => s.zone === z);
-      const centres = list.reduce((a, s) => a + s.centres, 0);
-      const incidents = list.reduce((a, s) => a + s.incidents, 0);
-      return { zone: z, centres, incidents, rate: centres ? Math.round((incidents / centres) * 1000) / 10 : 0 };
-    });
-  }, []);
+const zoneTotals = useMemo(() => {
+return REGIONS.map(z => {
+const list = STATE_DATA.filter(s => s.zone === z);
+const centres = list.reduce((a, s) => a + s.centres, 0);
+const incidents = list.reduce((a, s) => a + s.incidents, 0);
+return { zone: z, centres, incidents, rate: centres ? Math.round((incidents / centres) \* 1000) / 10 : 0 };
+});
+}, []);
 
-  const topStates = useMemo(
-    () => [...STATE_DATA].sort((a, b) => rateOf(b) - rateOf(a)).slice(0, 8),
-    []
-  );
+const topStates = useMemo(
+() => [...STATE_DATA].sort((a, b) => rateOf(b) - rateOf(a)).slice(0, 8),
+[]
+);
 
-  const maxRow = Math.max(...STATE_DATA.map(s => s.row));
-  const maxCol = Math.max(...STATE_DATA.map(s => s.col));
-  const maxZoneCentres = Math.max(...zoneTotals.map(z => z.centres));
+const maxRow = Math.max(...STATE_DATA.map(s => s.row));
+const maxCol = Math.max(...STATE_DATA.map(s => s.col));
+const maxZoneCentres = Math.max(...zoneTotals.map(z => z.centres));
 
-  return (
-    <div className="space-y-6">
-      <div className="px-3 py-2 rounded text-xs" style={{ background: "#EEF2F6", color: MUTED }}>
-        Illustrative data across 23 states/UTs for concept review — connect this view to your live reporting
-        database when the system rolls out to all ~2,000 centres.
-      </div>
+return (
+<div className="space-y-6">
+<div className="px-3 py-2 rounded text-xs" style={{ background: "#EEF2F6", color: MUTED }}>
+Illustrative data across 23 states/UTs for concept review — connect this view to your live reporting
+database when the system rolls out to all ~2,000 centres.
+</div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         <div className="rounded-lg p-4" style={{ background: CARD, border: `1px solid ${BORDER}`, borderLeft: `4px solid ${STEEL}` }}>
@@ -567,43 +566,44 @@ function NationalView({ onSelectZone }) {
         </div>
       </div>
     </div>
-  );
+
+);
 }
 
-/* ---------------- overview tab ---------------- */
+/_ ---------------- overview tab ---------------- _/
 function Overview({ trendData, typeData, regionData, severityPie, heatmap, activeRegion, monthlySummary, activeMonth, onSelectMonth }) {
-  const regionsShown = activeRegion === "All" ? REGIONS : [activeRegion];
-  return (
-    <div className="space-y-6">
-      <div className="grid md:grid-cols-3 gap-4">
-        <div className="md:col-span-2 rounded-lg p-4" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
-          <div className="text-sm font-semibold mb-3" style={{ color: INK }}>Incident Trend by Severity</div>
-          <ResponsiveContainer width="100%" height={220}>
-            <AreaChart data={trendData}>
-              <CartesianGrid strokeDasharray="3 3" stroke={BORDER} />
-              <XAxis dataKey="label" tick={{ fontSize: 11, fill: MUTED }} />
-              <YAxis tick={{ fontSize: 11, fill: MUTED }} allowDecimals={false} />
-              <Tooltip />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              {SEVERITY_LEVELS.map(s => (
-                <Area key={s} type="monotone" dataKey={s} stackId="1" stroke={SEVERITY_COLORS[s]} fill={SEVERITY_COLORS[s]} fillOpacity={0.55} />
-              ))}
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-        <div className="rounded-lg p-4" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
-          <div className="text-sm font-semibold mb-3" style={{ color: INK }}>Severity Split</div>
-          <ResponsiveContainer width="100%" height={220}>
-            <PieChart>
-              <Pie data={severityPie} dataKey="value" nameKey="name" innerRadius={45} outerRadius={75}>
-                {severityPie.map((s, i) => <Cell key={i} fill={SEVERITY_COLORS[s.name]} />)}
-              </Pie>
-              <Tooltip />
-              <Legend wrapperStyle={{ fontSize: 11 }} />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+const regionsShown = activeRegion === "All" ? REGIONS : [activeRegion];
+return (
+<div className="space-y-6">
+<div className="grid md:grid-cols-3 gap-4">
+<div className="md:col-span-2 rounded-lg p-4" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
+<div className="text-sm font-semibold mb-3" style={{ color: INK }}>Incident Trend by Severity</div>
+<ResponsiveContainer width="100%" height={220}>
+<AreaChart data={trendData}>
+<CartesianGrid strokeDasharray="3 3" stroke={BORDER} />
+<XAxis dataKey="label" tick={{ fontSize: 11, fill: MUTED }} />
+<YAxis tick={{ fontSize: 11, fill: MUTED }} allowDecimals={false} />
+<Tooltip />
+<Legend wrapperStyle={{ fontSize: 12 }} />
+{SEVERITY_LEVELS.map(s => (
+<Area key={s} type="monotone" dataKey={s} stackId="1" stroke={SEVERITY_COLORS[s]} fill={SEVERITY_COLORS[s]} fillOpacity={0.55} />
+))}
+</AreaChart>
+</ResponsiveContainer>
+</div>
+<div className="rounded-lg p-4" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
+<div className="text-sm font-semibold mb-3" style={{ color: INK }}>Severity Split</div>
+<ResponsiveContainer width="100%" height={220}>
+<PieChart>
+<Pie data={severityPie} dataKey="value" nameKey="name" innerRadius={45} outerRadius={75}>
+{severityPie.map((s, i) => <Cell key={i} fill={SEVERITY_COLORS[s.name]} />)}
+</Pie>
+<Tooltip />
+<Legend wrapperStyle={{ fontSize: 11 }} />
+</PieChart>
+</ResponsiveContainer>
+</div>
+</div>
 
       <div className="grid md:grid-cols-2 gap-4">
         <div className="rounded-lg p-4" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
@@ -713,73 +713,74 @@ function Overview({ trendData, typeData, regionData, severityPie, heatmap, activ
         </table>
       </div>
     </div>
-  );
+
+);
 }
 
-/* ---------------- escalation matrix tab ---------------- */
+/_ ---------------- escalation matrix tab ---------------- _/
 function EscalationMatrixView() {
-  return (
-    <div className="rounded-lg p-6" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
-      <div className="text-sm mb-5" style={{ color: MUTED }}>
-        Every incident is routed automatically to an owner based on severity. Reps can still escalate manually if a case feels understated.
-      </div>
-      <div className="space-y-3">
-        {ESCALATION_MATRIX.map((row, idx) => (
-          <div key={idx} className="flex flex-col md:flex-row md:items-center gap-3 rounded-lg p-4"
-            style={{ borderLeft: `5px solid ${SEVERITY_COLORS[row.severity]}`, background: "#FAFBFC" }}>
-            <div className="md:w-32 flex-shrink-0">
-              <Badge text={row.severity.toUpperCase()} color={SEVERITY_COLORS[row.severity]} />
-            </div>
-            <ChevronRight size={16} color={MUTED} className="hidden md:block flex-shrink-0" />
-            <div className="md:w-52 flex-shrink-0">
-              <div style={{ fontFamily: "Archivo", fontWeight: 700, color: INK }} className="text-sm">{row.owner}</div>
-              <div style={{ fontFamily: "IBM Plex Mono", color: MUTED }} className="text-xs mt-0.5">SLA: {row.sla}</div>
-            </div>
-            <ChevronRight size={16} color={MUTED} className="hidden md:block flex-shrink-0" />
-            <div className="text-sm" style={{ color: "#3A4250" }}>{row.action}</div>
-          </div>
-        ))}
-      </div>
-      <div className="mt-5 flex items-start gap-2 text-xs px-3 py-2 rounded" style={{ background: "#FDF3EA", color: "#8A4A16" }}>
-        <FileWarning size={14} className="flex-shrink-0 mt-0.5" />
-        Corporal Punishment and POCSO cases are treated as Critical by default and cannot be downgraded from this portal — statutory / mandatory reporting rules apply regardless of who logs the case.
-      </div>
-    </div>
-  );
+return (
+<div className="rounded-lg p-6" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
+<div className="text-sm mb-5" style={{ color: MUTED }}>
+Every incident is routed automatically to an owner based on severity. Reps can still escalate manually if a case feels understated.
+</div>
+<div className="space-y-3">
+{ESCALATION_MATRIX.map((row, idx) => (
+<div key={idx} className="flex flex-col md:flex-row md:items-center gap-3 rounded-lg p-4"
+style={{ borderLeft: `5px solid ${SEVERITY_COLORS[row.severity]}`, background: "#FAFBFC" }}>
+<div className="md:w-32 flex-shrink-0">
+<Badge text={row.severity.toUpperCase()} color={SEVERITY_COLORS[row.severity]} />
+</div>
+<ChevronRight size={16} color={MUTED} className="hidden md:block flex-shrink-0" />
+<div className="md:w-52 flex-shrink-0">
+<div style={{ fontFamily: "Archivo", fontWeight: 700, color: INK }} className="text-sm">{row.owner}</div>
+<div style={{ fontFamily: "IBM Plex Mono", color: MUTED }} className="text-xs mt-0.5">SLA: {row.sla}</div>
+</div>
+<ChevronRight size={16} color={MUTED} className="hidden md:block flex-shrink-0" />
+<div className="text-sm" style={{ color: "#3A4250" }}>{row.action}</div>
+</div>
+))}
+</div>
+<div className="mt-5 flex items-start gap-2 text-xs px-3 py-2 rounded" style={{ background: "#FDF3EA", color: "#8A4A16" }}>
+<FileWarning size={14} className="flex-shrink-0 mt-0.5" />
+Corporal Punishment and POCSO cases are treated as Critical by default and cannot be downgraded from this portal — statutory / mandatory reporting rules apply regardless of who logs the case.
+</div>
+</div>
+);
 }
 
-/* ---------------- report form tab ---------------- */
+/_ ---------------- report form tab ---------------- _/
 function ReportForm({ onSubmit, defaultRegion }) {
-  const [region, setRegion] = useState(defaultRegion !== "All" ? defaultRegion : REGIONS[0]);
-  const [type, setType] = useState(INCIDENT_TYPES[0].name);
-  const [severity, setSeverity] = useState(INCIDENT_TYPES[0].severity);
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
-  const [name, setName] = useState("");
-  const [role, setRole] = useState(ROLES[2]);
-  const [description, setDescription] = useState("");
-  const [error, setError] = useState("");
+const [region, setRegion] = useState(defaultRegion !== "All" ? defaultRegion : REGIONS[0]);
+const [type, setType] = useState(INCIDENT_TYPES[0].name);
+const [severity, setSeverity] = useState(INCIDENT_TYPES[0].severity);
+const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+const [name, setName] = useState("");
+const [role, setRole] = useState(ROLES[2]);
+const [description, setDescription] = useState("");
+const [error, setError] = useState("");
 
-  function handleTypeChange(t) {
-    setType(t);
-    const found = INCIDENT_TYPES.find(i => i.name === t);
-    setSeverity(found.severity);
-  }
+function handleTypeChange(t) {
+setType(t);
+const found = INCIDENT_TYPES.find(i => i.name === t);
+setSeverity(found.severity);
+}
 
-  function handleSubmit(e) {
-    e.preventDefault();
-    if (!name.trim() || !description.trim()) { setError("Reporter name and description are required."); return; }
-    setError("");
-    onSubmit({ region, type, severity, status: "Open", date, reportedByName: name.trim(), reportedByRole: role, description: description.trim() });
-    setName(""); setDescription(""); setDate(new Date().toISOString().slice(0, 10));
-  }
+function handleSubmit(e) {
+e.preventDefault();
+if (!name.trim() || !description.trim()) { setError("Reporter name and description are required."); return; }
+setError("");
+onSubmit({ region, type, severity, status: "Open", date, reportedByName: name.trim(), reportedByRole: role, description: description.trim() });
+setName(""); setDescription(""); setDate(new Date().toISOString().slice(0, 10));
+}
 
-  const field = "w-full px-3 py-2 rounded border text-sm focus:outline-none focus:ring-2";
-  const fieldStyle = { borderColor: BORDER, color: INK };
+const field = "w-full px-3 py-2 rounded border text-sm focus:outline-none focus:ring-2";
+const fieldStyle = { borderColor: BORDER, color: INK };
 
-  return (
-    <form onSubmit={handleSubmit} className="rounded-lg p-6 max-w-2xl" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
-      <div style={{ fontFamily: "Archivo", fontWeight: 700, color: INK }} className="text-lg mb-1">Log a new incident</div>
-      <div style={{ color: MUTED }} className="text-sm mb-5">Filed reports route automatically per the escalation matrix.</div>
+return (
+<form onSubmit={handleSubmit} className="rounded-lg p-6 max-w-2xl" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
+<div style={{ fontFamily: "Archivo", fontWeight: 700, color: INK }} className="text-lg mb-1">Log a new incident</div>
+<div style={{ color: MUTED }} className="text-sm mb-5">Filed reports route automatically per the escalation matrix.</div>
 
       {error && <div className="mb-4 px-3 py-2 rounded text-sm" style={{ background: "#FDECEC", color: "#7C2D2D" }}>{error}</div>}
 
@@ -831,69 +832,70 @@ function ReportForm({ onSubmit, defaultRegion }) {
         </span>
       </div>
     </form>
-  );
+
+);
 }
 
-/* ---------------- case log tab ---------------- */
+/_ ---------------- case log tab ---------------- _/
 function CaseLog({ rows, filter, setFilter, search, setSearch, onToggle }) {
-  return (
-    <div className="rounded-lg" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
-      <div className="p-4 flex flex-col md:flex-row md:items-center gap-3 border-b" style={{ borderColor: BORDER }}>
-        <div className="relative flex-1">
-          <Search size={15} style={{ position: "absolute", left: 10, top: 10, color: MUTED }} />
-          <input
-            className="w-full pl-8 pr-3 py-2 rounded border text-sm"
-            style={{ borderColor: BORDER }}
-            placeholder="Search case ID or description…"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-          />
-        </div>
-        <div className="flex gap-1">
-          {["All", "Open", "Closed"].map(f => (
-            <button key={f} onClick={() => setFilter(f)}
-              className="px-3 py-1.5 rounded text-xs font-semibold"
-              style={{ background: filter === f ? INK : "#EEF1F4", color: filter === f ? "#fff" : MUTED }}>
-              {f}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr style={{ background: "#F7F8FA" }}>
-              {["Case ID", "Region", "Type", "Severity", "Reported by", "Date", "Escalated to", "Status"].map(h => (
-                <th key={h} className="text-left px-3 py-2 text-xs font-semibold" style={{ color: MUTED }}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(r => {
-              const owner = ESCALATION_MATRIX.find(e => e.severity === r.severity).owner;
-              return (
-                <tr key={r.id} style={{ borderTop: `1px solid ${BORDER}` }}>
-                  <td className="px-3 py-2" style={{ fontFamily: "IBM Plex Mono", color: INK }}>{r.id}</td>
-                  <td className="px-3 py-2" style={{ color: "#3A4250" }}><MapPin size={12} className="inline mr-1" style={{ color: MUTED }} />{r.region}</td>
-                  <td className="px-3 py-2" style={{ color: "#3A4250" }}>{r.type}</td>
-                  <td className="px-3 py-2"><Badge text={r.severity} color={SEVERITY_COLORS[r.severity]} /></td>
-                  <td className="px-3 py-2" style={{ color: "#3A4250" }}>{r.reportedByName} <span style={{ color: MUTED }}>({r.reportedByRole})</span></td>
-                  <td className="px-3 py-2" style={{ fontFamily: "IBM Plex Mono", color: MUTED }}>{r.date}</td>
-                  <td className="px-3 py-2 text-xs" style={{ color: MUTED }}>{owner}</td>
-                  <td className="px-3 py-2">
-                    <button onClick={() => onToggle(r.id)}>
-                      <Badge text={r.status} color={STATUS_COLORS[r.status]} />
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-            {rows.length === 0 && (
-              <tr><td colSpan={8} className="text-center py-8" style={{ color: MUTED }}>No cases match this filter.</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
+return (
+<div className="rounded-lg" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
+<div className="p-4 flex flex-col md:flex-row md:items-center gap-3 border-b" style={{ borderColor: BORDER }}>
+<div className="relative flex-1">
+<Search size={15} style={{ position: "absolute", left: 10, top: 10, color: MUTED }} />
+<input
+className="w-full pl-8 pr-3 py-2 rounded border text-sm"
+style={{ borderColor: BORDER }}
+placeholder="Search case ID or description…"
+value={search}
+onChange={e => setSearch(e.target.value)}
+/>
+</div>
+<div className="flex gap-1">
+{["All", "Open", "Closed"].map(f => (
+<button key={f} onClick={() => setFilter(f)}
+className="px-3 py-1.5 rounded text-xs font-semibold"
+style={{ background: filter === f ? INK : "#EEF1F4", color: filter === f ? "#fff" : MUTED }}>
+{f}
+</button>
+))}
+</div>
+</div>
+<div className="overflow-x-auto">
+<table className="w-full text-sm">
+<thead>
+<tr style={{ background: "#F7F8FA" }}>
+{["Case ID", "Region", "Type", "Severity", "Reported by", "Date", "Escalated to", "Status"].map(h => (
+<th key={h} className="text-left px-3 py-2 text-xs font-semibold" style={{ color: MUTED }}>{h}</th>
+))}
+</tr>
+</thead>
+<tbody>
+{rows.map(r => {
+const owner = ESCALATION_MATRIX.find(e => e.severity === r.severity).owner;
+return (
+<tr key={r.id} style={{ borderTop: `1px solid ${BORDER}` }}>
+<td className="px-3 py-2" style={{ fontFamily: "IBM Plex Mono", color: INK }}>{r.id}</td>
+<td className="px-3 py-2" style={{ color: "#3A4250" }}><MapPin size={12} className="inline mr-1" style={{ color: MUTED }} />{r.region}</td>
+<td className="px-3 py-2" style={{ color: "#3A4250" }}>{r.type}</td>
+<td className="px-3 py-2"><Badge text={r.severity} color={SEVERITY_COLORS[r.severity]} /></td>
+<td className="px-3 py-2" style={{ color: "#3A4250" }}>{r.reportedByName} <span style={{ color: MUTED }}>({r.reportedByRole})</span></td>
+<td className="px-3 py-2" style={{ fontFamily: "IBM Plex Mono", color: MUTED }}>{r.date}</td>
+<td className="px-3 py-2 text-xs" style={{ color: MUTED }}>{owner}</td>
+<td className="px-3 py-2">
+<button onClick={() => onToggle(r.id)}>
+<Badge text={r.status} color={STATUS_COLORS[r.status]} />
+</button>
+</td>
+</tr>
+);
+})}
+{rows.length === 0 && (
+<tr><td colSpan={8} className="text-center py-8" style={{ color: MUTED }}>No cases match this filter.</td></tr>
+)}
+</tbody>
+</table>
+</div>
+</div>
+);
 }

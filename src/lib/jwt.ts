@@ -7,8 +7,10 @@ export interface DecodedToken {
   schoolId?: string;
   branchId?: string;
   zone?: string;
+  zones?: string[];
   region?: string;
   cluster?: string;
+  clusters?: string[];
   exp?: number;
   iat?: number;
 }
@@ -24,7 +26,31 @@ export const getDecodedToken = (token: string | null | undefined): DecodedToken 
   }
 
   try {
-    return jwtDecode<DecodedToken>(token);
+    const decoded = jwtDecode<DecodedToken>(token);
+    if (decoded) {
+      const normalizedZones =
+        Array.isArray(decoded.zones) && decoded.zones.length > 0
+          ? decoded.zones
+          : decoded.zone
+            ? [decoded.zone]
+            : [];
+      decoded.zones = normalizedZones;
+      if (!decoded.zone && normalizedZones.length > 0) {
+        decoded.zone = normalizedZones[0];
+      }
+
+      const normalizedClusters =
+        Array.isArray(decoded.clusters) && decoded.clusters.length > 0
+          ? decoded.clusters
+          : decoded.cluster
+            ? [decoded.cluster]
+            : [];
+      decoded.clusters = normalizedClusters;
+      if (!decoded.cluster && normalizedClusters.length > 0) {
+        decoded.cluster = normalizedClusters[0];
+      }
+    }
+    return decoded;
   } catch (error) {
     // console.error("Error decoding token:", error);
     return null;

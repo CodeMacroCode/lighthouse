@@ -2,6 +2,14 @@ import { api } from "../apiService";
 import { PREK_ROLES, PrekRole } from "@/constants/roles";
 import { resetPassword } from "../userService";
 
+export interface NationalHeadRef {
+  _id?: string;
+  id?: string;
+  name?: string;
+  username?: string;
+  email?: string;
+}
+
 export interface PreKUser {
   _id: string;
   id?: string;
@@ -11,8 +19,11 @@ export interface PreKUser {
   phone?: string;
   role: PrekRole | string;
   zone?: string;
+  zones?: string[];
+  nationalHead?: NationalHeadRef | string | null;
   region?: string;
   cluster?: string;
+  clusters?: string[];
   centres?: string[];
   status?: "active" | "inactive" | string;
   isActive?: boolean;
@@ -26,6 +37,7 @@ export interface PreKUser {
 export interface GetUsersParams {
   role?: string;
   zone?: string;
+  nationalHead?: string;
   cluster?: string;
   status?: string;
   search?: string;
@@ -55,8 +67,12 @@ export interface CreateUserData {
   password?: string;
   role: string;
   zone?: string;
+  zones?: string[];
+  nationalHead?: string | null;
   cluster?: string;
+  clusters?: string[];
   centres?: string[];
+  confirmClusterOverlap?: boolean;
 }
 
 export const userService = {
@@ -100,4 +116,99 @@ export const userService = {
   selfResetPassword: async (data: { username: string; newPassword: string }): Promise<any> => {
     return await resetPassword(data.username, data.newPassword);
   },
+
+  // POST /api/users/bulk-import-rso
+  bulkImportRSO: async (file: File): Promise<BulkImportRSOResponse> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return await api.post<BulkImportRSOResponse>("/users/bulk-import-rso", formData);
+  },
+
+  // POST /api/users/bulk-import-bm (Central only; multipart field "file")
+  bulkImportBM: async (
+    file: File,
+    confirmClusterOverlap = false
+  ): Promise<BulkImportBMResponse> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    if (confirmClusterOverlap) {
+      formData.append("confirmClusterOverlap", "true");
+    }
+    return await api.post<BulkImportBMResponse>("/users/bulk-import-bm", formData);
+  },
+
+  // POST /api/users/bulk-import-aom (Central / users.bulk_import; multipart field "file")
+  bulkImportAOM: async (file: File): Promise<BulkImportAOMResponse> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return await api.post<BulkImportAOMResponse>("/users/bulk-import-aom", formData);
+  },
 };
+
+export interface BulkImportAOMResponse {
+  success: boolean;
+  message?: string;
+  summary?: {
+    totalRows: number;
+    createdCount: number;
+    failedCount: number;
+  };
+  created?: Array<{
+    row: number;
+    id: string;
+    name: string;
+    username: string;
+    email?: string;
+    phone?: string;
+    role: string;
+    zone?: string;
+    zones?: string[];
+    cluster?: string;
+    clusters?: string[];
+    centres?: string[];
+    isActive?: boolean;
+  }>;
+  failed?: Array<{
+    row: number;
+    username?: string;
+    email?: string;
+    centres?: string;
+    reason: string;
+  }>;
+}
+
+export interface BulkImportBMResponse {
+  success: boolean;
+  message?: string;
+  summary?: {
+    totalRows: number;
+    createdCount: number;
+    failedCount: number;
+  };
+  created?: any[];
+  failed?: Array<{
+    row: number;
+    username?: string;
+    email?: string;
+    cluster?: string;
+    reason: string;
+    requiresConfirmation?: boolean;
+  }>;
+}
+
+export interface BulkImportRSOResponse {
+  success: boolean;
+  message?: string;
+  summary?: {
+    totalRows: number;
+    createdCount: number;
+    failedCount: number;
+  };
+  created?: any[];
+  failed?: Array<{
+    row: number;
+    username?: string;
+    email?: string;
+    reason: string;
+  }>;
+}

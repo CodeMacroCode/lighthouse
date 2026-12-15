@@ -4,7 +4,7 @@
  */
 
 export const PREK_ROLES = {
-  AOM: "AOM", // Area Operations Manager (~60 users)
+  AOM: "AOM", // Academic Operations Manager (~60 users)
   BM: "BM", // Business Manager (~25 users)
   RSO: "RSO", // Regional Safety Officer (~4 users)
   NATIONAL_HEAD: "National Head", // National Head (~3 users)
@@ -21,9 +21,12 @@ export const PREK_ROLE_LIST: PrekRole[] = [
   PREK_ROLES.CENTRAL,
 ];
 
-export const PREK_ROLE_DESCRIPTIONS: Record<PrekRole, { title: string; scope: string; count: string }> = {
+export const PREK_ROLE_DESCRIPTIONS: Record<
+  PrekRole,
+  { title: string; scope: string; count: string }
+> = {
   [PREK_ROLES.AOM]: {
-    title: "Area Operations Manager (AOM)",
+    title: "Academic Operations Manager (AOM)",
     scope: "Own centre(s) / local area (~30–35 centres)",
     count: "~60 users",
   },
@@ -54,7 +57,10 @@ export const PREK_ROLE_DESCRIPTIONS: Record<PrekRole, { title: string; scope: st
  */
 export function normalizePrekRole(val?: string | null): PrekRole | null {
   if (!val || typeof val !== "string") return null;
-  const clean = val.trim().toLowerCase().replace(/[\s_-]+/g, "");
+  const clean = val
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]+/g, "");
 
   if (
     clean === "aom" ||
@@ -64,11 +70,7 @@ export function normalizePrekRole(val?: string | null): PrekRole | null {
   ) {
     return PREK_ROLES.AOM;
   }
-  if (
-    clean === "bm" ||
-    clean === "businessmanager" ||
-    clean === "branch"
-  ) {
+  if (clean === "bm" || clean === "businessmanager" || clean === "branch") {
     return PREK_ROLES.BM;
   }
   if (
@@ -79,23 +81,16 @@ export function normalizePrekRole(val?: string | null): PrekRole | null {
   ) {
     return PREK_ROLES.RSO;
   }
-  if (
-    clean === "nationalhead" ||
-    clean === "school"
-  ) {
+  if (clean === "nationalhead" || clean === "school") {
     return PREK_ROLES.NATIONAL_HEAD;
   }
-  if (
-    clean === "central" ||
-    clean === "superadmin" ||
-    clean === "admin"
-  ) {
+  if (clean === "central" || clean === "superadmin" || clean === "admin") {
     return PREK_ROLES.CENTRAL;
   }
 
   // Exact match search across PREK_ROLES
   const found = Object.values(PREK_ROLES).find(
-    (r) => r.toLowerCase() === val.trim().toLowerCase()
+    (r) => r.toLowerCase() === val.trim().toLowerCase(),
   );
   return found || null;
 }

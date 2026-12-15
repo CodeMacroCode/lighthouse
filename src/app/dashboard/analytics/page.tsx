@@ -34,7 +34,10 @@ import {
   X,
   Loader2,
 } from "lucide-react";
-import { incidentService, IncidentStatsData } from "@/services/api/incidentService";
+import {
+  incidentService,
+  IncidentStatsData,
+} from "@/services/api/incidentService";
 import { useAuthStore } from "@/store/authStore";
 import { PREK_ROLES, normalizePrekRole } from "@/constants/roles";
 import { zoneService } from "@/services/api/zoneService";
@@ -47,7 +50,12 @@ const CARD = "#FFFFFF";
 const BORDER = "#E2E5EA";
 const MUTED = "#5B6472";
 
-const SEVERITY_COLORS = { Low: "#2F855A", Medium: "#B7791F", High: "#C05621", Critical: "#7C2D2D" };
+const SEVERITY_COLORS = {
+  Low: "#2F855A",
+  Medium: "#B7791F",
+  High: "#C05621",
+  Critical: "#7C2D2D",
+};
 const STATUS_COLORS = { Open: "#B7791F", Closed: "#2F855A" };
 const SEVERITY_LEVELS = ["Low", "Medium", "High", "Critical"];
 const REGIONS = ["North", "South", "East", "West"];
@@ -65,12 +73,15 @@ const INCIDENT_TYPES = [
   { name: "Other", severity: "Medium" },
 ];
 
-
 function Badge({ text, color }: { text: string; color: string }) {
   return (
     <span
       className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold tracking-wide"
-      style={{ background: `${color}1A`, color, fontFamily: "Inter, sans-serif" }}
+      style={{
+        background: `${color}1A`,
+        color,
+        fontFamily: "Inter, sans-serif",
+      }}
     >
       {text}
     </span>
@@ -116,7 +127,10 @@ function Overview({
   matrixData?: IncidentMatrixRow[];
 }) {
   const totalSeverity = useMemo(() => {
-    return (severityPie || []).reduce((acc: number, s: any) => acc + (Number(s.value) || 0), 0);
+    return (severityPie || []).reduce(
+      (acc: number, s: any) => acc + (Number(s.value) || 0),
+      0,
+    );
   }, [severityPie]);
 
   if (!isMounted) {
@@ -137,13 +151,24 @@ function Overview({
   return (
     <div className="space-y-4 sm:space-y-6">
       <div className="grid md:grid-cols-3 gap-4">
-        <div className="md:col-span-2 rounded-lg p-3 sm:p-4" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
-          <div className="text-sm font-semibold mb-3" style={{ color: INK }}>Incident Trend by Severity</div>
+        <div
+          className="md:col-span-2 rounded-lg p-3 sm:p-4"
+          style={{ background: CARD, border: `1px solid ${BORDER}` }}
+        >
+          <div className="text-sm font-semibold mb-3" style={{ color: INK }}>
+            Incident Trend by Severity
+          </div>
           <ResponsiveContainer width="100%" height={220}>
-            <AreaChart data={trendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+            <AreaChart
+              data={trendData}
+              margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+            >
               <CartesianGrid strokeDasharray="3 3" stroke={BORDER} />
               <XAxis dataKey="label" tick={{ fontSize: 11, fill: MUTED }} />
-              <YAxis tick={{ fontSize: 11, fill: MUTED }} allowDecimals={false} />
+              <YAxis
+                tick={{ fontSize: 11, fill: MUTED }}
+                allowDecimals={false}
+              />
               <Tooltip />
               <Legend wrapperStyle={{ fontSize: 11, paddingTop: 4 }} />
               {SEVERITY_LEVELS.map((s) => (
@@ -160,16 +185,28 @@ function Overview({
             </AreaChart>
           </ResponsiveContainer>
         </div>
-        <div className="rounded-lg p-3 sm:p-4 flex flex-col justify-between" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
+        <div
+          className="rounded-lg p-3 sm:p-4 flex flex-col justify-between"
+          style={{ background: CARD, border: `1px solid ${BORDER}` }}
+        >
           <div className="flex items-center justify-between mb-2">
-            <div className="text-sm font-semibold" style={{ color: INK }}>Severity Split</div>
-            <span className="text-xs text-slate-500 font-medium">Total: <span className="font-mono tabular-nums">{totalSeverity}</span></span>
+            <div className="text-sm font-semibold" style={{ color: INK }}>
+              Severity Split
+            </div>
+            <span className="text-xs text-slate-500 font-medium">
+              Total:{" "}
+              <span className="font-mono tabular-nums">{totalSeverity}</span>
+            </span>
           </div>
 
           <ResponsiveContainer width="100%" height={180}>
             <PieChart>
               <Pie
-                data={severityPie.length > 0 ? severityPie : [{ name: "None", value: 1 }]}
+                data={
+                  severityPie.length > 0
+                    ? severityPie
+                    : [{ name: "None", value: 1 }]
+                }
                 dataKey="value"
                 nameKey="name"
                 cx="50%"
@@ -180,25 +217,55 @@ function Overview({
               >
                 {severityPie.length > 0 ? (
                   severityPie.map((s: any, i: number) => (
-                    <Cell key={i} fill={SEVERITY_COLORS[s.name as keyof typeof SEVERITY_COLORS] || "#64748b"} />
+                    <Cell
+                      key={i}
+                      fill={
+                        SEVERITY_COLORS[
+                          s.name as keyof typeof SEVERITY_COLORS
+                        ] || "#64748b"
+                      }
+                    />
                   ))
                 ) : (
                   <Cell fill="#e2e8f0" />
                 )}
               </Pie>
-              <text x="50%" y="46%" textAnchor="middle" dominantBaseline="middle" style={{ fontSize: "10px", fill: MUTED, fontWeight: 500 }}>
+              <text
+                x="50%"
+                y="46%"
+                textAnchor="middle"
+                dominantBaseline="middle"
+                style={{ fontSize: "10px", fill: MUTED, fontWeight: 500 }}
+              >
                 Total
               </text>
-              <text x="50%" y="56%" textAnchor="middle" dominantBaseline="middle" style={{ fontSize: "16px", fill: INK, fontWeight: 700, fontFamily: "IBM Plex Mono, monospace" }}>
+              <text
+                x="50%"
+                y="56%"
+                textAnchor="middle"
+                dominantBaseline="middle"
+                style={{
+                  fontSize: "16px",
+                  fill: INK,
+                  fontWeight: 700,
+                  fontFamily: "IBM Plex Mono, monospace",
+                }}
+              >
                 {totalSeverity}
               </text>
-              <Tooltip formatter={(value: any, name: any) => [name === "None" ? 0 : `${value} incidents`, name]} />
+              <Tooltip
+                formatter={(value: any, name: any) => [
+                  name === "None" ? 0 : `${value} incidents`,
+                  name,
+                ]}
+              />
               <Legend
                 formatter={(value, entry: any) => {
                   const val = entry?.payload?.value ?? 0;
                   return (
                     <span style={{ color: INK, fontSize: 11, fontWeight: 500 }}>
-                      {value}: <strong style={{ fontWeight: 700 }}>{val}</strong>
+                      {value}:{" "}
+                      <strong style={{ fontWeight: 700 }}>{val}</strong>
                     </span>
                   );
                 }}
@@ -209,16 +276,26 @@ function Overview({
 
           <div className="grid grid-cols-4 gap-1 pt-2.5 mt-1 border-t border-slate-100 text-center">
             {SEVERITY_LEVELS.map((lvl) => {
-              const found = severityPie.find((s: any) => s.name?.toLowerCase() === lvl.toLowerCase());
+              const found = severityPie.find(
+                (s: any) => s.name?.toLowerCase() === lvl.toLowerCase(),
+              );
               const count = found ? found.value : 0;
-              const color = SEVERITY_COLORS[lvl as keyof typeof SEVERITY_COLORS];
+              const color =
+                SEVERITY_COLORS[lvl as keyof typeof SEVERITY_COLORS];
               return (
                 <div key={lvl} className="flex flex-col items-center">
                   <div className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                    <span className="text-[10px] sm:text-[11px] font-medium text-slate-600">{lvl}</span>
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: color }}
+                    />
+                    <span className="text-[10px] sm:text-[11px] font-medium text-slate-600">
+                      {lvl}
+                    </span>
                   </div>
-                  <span className="font-bold text-slate-900 text-xs font-mono mt-0.5">{count}</span>
+                  <span className="font-bold text-slate-900 text-xs font-mono mt-0.5">
+                    {count}
+                  </span>
                 </div>
               );
             })}
@@ -227,37 +304,82 @@ function Overview({
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">
-        <div className="rounded-lg p-3 sm:p-4" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
-          <div className="text-sm font-semibold mb-3" style={{ color: INK }}>Incidents by Type</div>
+        <div
+          className="rounded-lg p-3 sm:p-4"
+          style={{ background: CARD, border: `1px solid ${BORDER}` }}
+        >
+          <div className="text-sm font-semibold mb-3" style={{ color: INK }}>
+            Incidents by Type
+          </div>
           <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={typeData} layout="vertical" margin={{ left: -10, right: 10, top: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke={BORDER} horizontal={false} />
-              <XAxis type="number" tick={{ fontSize: 10, fill: MUTED }} allowDecimals={false} />
-              <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: MUTED }} width={100} />
+            <BarChart
+              data={typeData}
+              layout="vertical"
+              margin={{ left: -10, right: 10, top: 0, bottom: 0 }}
+            >
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke={BORDER}
+                horizontal={false}
+              />
+              <XAxis
+                type="number"
+                tick={{ fontSize: 10, fill: MUTED }}
+                allowDecimals={false}
+              />
+              <YAxis
+                type="category"
+                dataKey="name"
+                tick={{ fontSize: 10, fill: MUTED }}
+                width={100}
+              />
               <Tooltip />
               <Bar dataKey="count" fill={STEEL} radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <div className="rounded-lg p-3 sm:p-4" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
-          <div className="text-sm font-semibold mb-3" style={{ color: INK }}>Region Comparison</div>
+        <div
+          className="rounded-lg p-3 sm:p-4"
+          style={{ background: CARD, border: `1px solid ${BORDER}` }}
+        >
+          <div className="text-sm font-semibold mb-3" style={{ color: INK }}>
+            Region Comparison
+          </div>
           <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={regionData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+            <BarChart
+              data={regionData}
+              margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+            >
               <CartesianGrid strokeDasharray="3 3" stroke={BORDER} />
               <XAxis dataKey="name" tick={{ fontSize: 11, fill: MUTED }} />
-              <YAxis tick={{ fontSize: 11, fill: MUTED }} allowDecimals={false} />
+              <YAxis
+                tick={{ fontSize: 11, fill: MUTED }}
+                allowDecimals={false}
+              />
               <Tooltip />
-              <Bar dataKey="total" fill="#E8843A" radius={[4, 4, 0, 0]} name="Total incidents" />
+              <Bar
+                dataKey="total"
+                fill="#E8843A"
+                radius={[4, 4, 0, 0]}
+                name="Total incidents"
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
-      <div className="rounded-lg p-3 sm:p-4" style={{ background: CARD, border: `1px solid ${BORDER}` }}>
+      <div
+        className="rounded-lg p-3 sm:p-4"
+        style={{ background: CARD, border: `1px solid ${BORDER}` }}
+      >
         <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
           <div>
-            <div className="text-sm font-semibold" style={{ color: INK }}>Month-wise Summary</div>
-            <div className="text-[11px] text-slate-400 font-normal hidden sm:block mt-0.5">Filter analytics by selecting any month</div>
+            <div className="text-sm font-semibold" style={{ color: INK }}>
+              Month-wise Summary
+            </div>
+            <div className="text-[11px] text-slate-400 font-normal hidden sm:block mt-0.5">
+              Filter analytics by selecting any month
+            </div>
           </div>
           {activeMonth !== "All" && (
             <button
@@ -275,8 +397,19 @@ function Overview({
           <table className="w-full min-w-[520px] text-xs sm:text-sm">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200">
-                {["Month", "Total", "Open", "Closed", "Closure Rate", "Severity Mix"].map((h) => (
-                  <th key={h} className="text-left px-3 py-2 text-xs font-semibold whitespace-nowrap" style={{ color: MUTED }}>
+                {[
+                  "Month",
+                  "Total",
+                  "Open",
+                  "Closed",
+                  "Closure Rate",
+                  "Severity Mix",
+                ].map((h) => (
+                  <th
+                    key={h}
+                    className="text-left px-3 py-2 text-xs font-semibold whitespace-nowrap"
+                    style={{ color: MUTED }}
+                  >
                     {h}
                   </th>
                 ))}
@@ -285,38 +418,69 @@ function Overview({
             <tbody>
               {monthlySummary.map((m: any, idx: number) => {
                 const rowKey = m.key || m.label || idx;
-                const closureRate = m.closureRate !== undefined ? m.closureRate : (m.total ? `${Math.round(((m.closed || 0) / m.total) * 100)}%` : "0%");
-                const isActive = activeMonth === m.key || activeMonth === m.label;
+                const closureRate =
+                  m.closureRate !== undefined
+                    ? m.closureRate
+                    : m.total
+                      ? `${Math.round(((m.closed || 0) / m.total) * 100)}%`
+                      : "0%";
+                const isActive =
+                  activeMonth === m.key || activeMonth === m.label;
                 return (
                   <tr
                     key={rowKey}
-                    onClick={() => onSelectMonth(isActive ? "All" : (m.key || m.label))}
+                    onClick={() =>
+                      onSelectMonth(isActive ? "All" : m.key || m.label)
+                    }
                     className={`border-t border-slate-200 transition-colors cursor-pointer ${isActive ? "bg-amber-50/70 font-semibold" : "hover:bg-slate-50/60"}`}
                   >
-                    <td className="px-3 py-2 font-semibold" style={{ color: INK }}>
+                    <td
+                      className="px-3 py-2 font-semibold"
+                      style={{ color: INK }}
+                    >
                       {m.label}
                     </td>
-                    <td className="px-3 py-2 font-mono tabular-nums" style={{ color: INK }}>
+                    <td
+                      className="px-3 py-2 font-mono tabular-nums"
+                      style={{ color: INK }}
+                    >
                       {m.total}
                     </td>
-                    <td className="px-3 py-2 font-mono tabular-nums" style={{ color: STATUS_COLORS.Open }}>
+                    <td
+                      className="px-3 py-2 font-mono tabular-nums"
+                      style={{ color: STATUS_COLORS.Open }}
+                    >
                       {m.open}
                     </td>
-                    <td className="px-3 py-2 font-mono tabular-nums" style={{ color: STATUS_COLORS.Closed }}>
+                    <td
+                      className="px-3 py-2 font-mono tabular-nums"
+                      style={{ color: STATUS_COLORS.Closed }}
+                    >
                       {m.closed}
                     </td>
-                    <td className="px-3 py-2 font-mono tabular-nums" style={{ color: MUTED }}>
-                      {String(closureRate).includes("%") ? closureRate : `${closureRate}%`}
+                    <td
+                      className="px-3 py-2 font-mono tabular-nums"
+                      style={{ color: MUTED }}
+                    >
+                      {String(closureRate).includes("%")
+                        ? closureRate
+                        : `${closureRate}%`}
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex gap-1 flex-wrap">
-                        {SEVERITY_LEVELS.filter((s) => (m[s] || 0) > 0).map((s) => (
-                          <Badge
-                            key={s}
-                            text={`${s} ${m[s]}`}
-                            color={SEVERITY_COLORS[s as keyof typeof SEVERITY_COLORS]}
-                          />
-                        ))}
+                        {SEVERITY_LEVELS.filter((s) => (m[s] || 0) > 0).map(
+                          (s) => (
+                            <Badge
+                              key={s}
+                              text={`${s} ${m[s]}`}
+                              color={
+                                SEVERITY_COLORS[
+                                  s as keyof typeof SEVERITY_COLORS
+                                ]
+                              }
+                            />
+                          ),
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -324,7 +488,11 @@ function Overview({
               })}
               {monthlySummary.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="text-center py-6" style={{ color: MUTED }}>
+                  <td
+                    colSpan={6}
+                    className="text-center py-6"
+                    style={{ color: MUTED }}
+                  >
                     No incidents logged yet for this view.
                   </td>
                 </tr>
@@ -342,12 +510,19 @@ function Overview({
           ) : (
             monthlySummary.map((m: any, idx: number) => {
               const rowKey = m.key || m.label || idx;
-              const closureRate = m.closureRate !== undefined ? m.closureRate : (m.total ? `${Math.round(((m.closed || 0) / m.total) * 100)}%` : "0%");
+              const closureRate =
+                m.closureRate !== undefined
+                  ? m.closureRate
+                  : m.total
+                    ? `${Math.round(((m.closed || 0) / m.total) * 100)}%`
+                    : "0%";
               const isActive = activeMonth === m.key || activeMonth === m.label;
               return (
                 <div
                   key={rowKey}
-                  onClick={() => onSelectMonth(isActive ? "All" : (m.key || m.label))}
+                  onClick={() =>
+                    onSelectMonth(isActive ? "All" : m.key || m.label)
+                  }
                   className={`p-3 rounded-xl border transition-all cursor-pointer ${
                     isActive
                       ? "bg-amber-50/90 border-amber-300 ring-1 ring-amber-300 shadow-xs"
@@ -356,7 +531,9 @@ function Overview({
                 >
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-sm text-slate-900">{m.label}</span>
+                      <span className="font-bold text-sm text-slate-900">
+                        {m.label}
+                      </span>
                       {isActive && (
                         <span className="text-[10px] bg-amber-200/80 text-amber-900 font-semibold px-1.5 py-0.5 rounded-full">
                           Active Filter
@@ -364,36 +541,61 @@ function Overview({
                       )}
                     </div>
                     <div className="text-[11px] text-slate-500 font-medium">
-                      Closure: <span className="font-bold text-slate-800 font-mono">{String(closureRate).includes("%") ? closureRate : `${closureRate}%`}</span>
+                      Closure:{" "}
+                      <span className="font-bold text-slate-800 font-mono">
+                        {String(closureRate).includes("%")
+                          ? closureRate
+                          : `${closureRate}%`}
+                      </span>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-3 gap-2 py-2 text-center">
                     <div className="bg-slate-50 rounded-lg p-1.5">
-                      <div className="text-[10px] uppercase font-semibold text-slate-400">Total</div>
-                      <div className="text-sm font-bold text-slate-900 font-mono mt-0.5">{m.total}</div>
+                      <div className="text-[10px] uppercase font-semibold text-slate-400">
+                        Total
+                      </div>
+                      <div className="text-sm font-bold text-slate-900 font-mono mt-0.5">
+                        {m.total}
+                      </div>
                     </div>
                     <div className="bg-orange-50/80 rounded-lg p-1.5">
-                      <div className="text-[10px] uppercase font-semibold text-orange-600">Open</div>
-                      <div className="text-sm font-bold text-orange-600 font-mono mt-0.5">{m.open}</div>
+                      <div className="text-[10px] uppercase font-semibold text-orange-600">
+                        Open
+                      </div>
+                      <div className="text-sm font-bold text-orange-600 font-mono mt-0.5">
+                        {m.open}
+                      </div>
                     </div>
                     <div className="bg-emerald-50/80 rounded-lg p-1.5">
-                      <div className="text-[10px] uppercase font-semibold text-emerald-600">Closed</div>
-                      <div className="text-sm font-bold text-emerald-600 font-mono mt-0.5">{m.closed}</div>
+                      <div className="text-[10px] uppercase font-semibold text-emerald-600">
+                        Closed
+                      </div>
+                      <div className="text-sm font-bold text-emerald-600 font-mono mt-0.5">
+                        {m.closed}
+                      </div>
                     </div>
                   </div>
 
                   {SEVERITY_LEVELS.some((s) => (m[s] || 0) > 0) && (
                     <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-1 flex-wrap">
-                      <span className="text-[10px] text-slate-400 font-medium">Severity Mix:</span>
+                      <span className="text-[10px] text-slate-400 font-medium">
+                        Severity Mix:
+                      </span>
                       <div className="flex gap-1 flex-wrap">
-                        {SEVERITY_LEVELS.filter((s) => (m[s] || 0) > 0).map((s) => (
-                          <Badge
-                            key={s}
-                            text={`${s} ${m[s]}`}
-                            color={SEVERITY_COLORS[s as keyof typeof SEVERITY_COLORS]}
-                          />
-                        ))}
+                        {SEVERITY_LEVELS.filter((s) => (m[s] || 0) > 0).map(
+                          (s) => (
+                            <Badge
+                              key={s}
+                              text={`${s} ${m[s]}`}
+                              color={
+                                SEVERITY_COLORS[
+                                  s as keyof typeof SEVERITY_COLORS
+                                ]
+                              }
+                            />
+                          ),
+                        )}
                       </div>
                     </div>
                   )}
@@ -410,7 +612,9 @@ function Overview({
           <h2 className="text-sm font-bold text-slate-800 tracking-wide">
             Incident Type × Region
           </h2>
-          <span className="text-[11px] text-slate-400 font-normal hidden sm:inline">Cross-regional breakdown</span>
+          <span className="text-[11px] text-slate-400 font-normal hidden sm:inline">
+            Cross-regional breakdown
+          </span>
         </div>
 
         {/* Desktop View: Full Matrix Table */}
@@ -418,12 +622,32 @@ function Overview({
           <table className="w-full min-w-[500px] text-xs text-left border-collapse">
             <thead>
               <tr className="bg-slate-900 text-white">
-                <th className="py-2.5 sm:py-3 px-3 sm:px-4 font-semibold whitespace-nowrap">Incident Type</th>
-                <th className={`py-2.5 sm:py-3 px-3 sm:px-4 text-center font-semibold whitespace-nowrap ${activeRegion === "North" ? "bg-slate-800" : ""}`}>North</th>
-                <th className={`py-2.5 sm:py-3 px-3 sm:px-4 text-center font-semibold whitespace-nowrap ${activeRegion === "South" ? "bg-slate-800" : ""}`}>South</th>
-                <th className={`py-2.5 sm:py-3 px-3 sm:px-4 text-center font-semibold whitespace-nowrap ${activeRegion === "East" ? "bg-slate-800" : ""}`}>East</th>
-                <th className={`py-2.5 sm:py-3 px-3 sm:px-4 text-center font-semibold whitespace-nowrap ${activeRegion === "West" ? "bg-slate-800" : ""}`}>West</th>
-                <th className="py-2.5 sm:py-3 px-3 sm:px-4 text-center font-bold text-amber-400 whitespace-nowrap">Total</th>
+                <th className="py-2.5 sm:py-3 px-3 sm:px-4 font-semibold whitespace-nowrap">
+                  Incident Type
+                </th>
+                <th
+                  className={`py-2.5 sm:py-3 px-3 sm:px-4 text-center font-semibold whitespace-nowrap ${activeRegion === "North" ? "bg-slate-800" : ""}`}
+                >
+                  North
+                </th>
+                <th
+                  className={`py-2.5 sm:py-3 px-3 sm:px-4 text-center font-semibold whitespace-nowrap ${activeRegion === "South" ? "bg-slate-800" : ""}`}
+                >
+                  South
+                </th>
+                <th
+                  className={`py-2.5 sm:py-3 px-3 sm:px-4 text-center font-semibold whitespace-nowrap ${activeRegion === "East" ? "bg-slate-800" : ""}`}
+                >
+                  East
+                </th>
+                <th
+                  className={`py-2.5 sm:py-3 px-3 sm:px-4 text-center font-semibold whitespace-nowrap ${activeRegion === "West" ? "bg-slate-800" : ""}`}
+                >
+                  West
+                </th>
+                <th className="py-2.5 sm:py-3 px-3 sm:px-4 text-center font-bold text-amber-400 whitespace-nowrap">
+                  Total
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -441,17 +665,27 @@ function Overview({
                       key={row.type}
                       className={`transition-colors hover:bg-slate-50/80 ${isEven ? "bg-white" : "bg-slate-50/60"}`}
                     >
-                      <td className="py-2 px-3 sm:px-4 font-medium text-slate-800 whitespace-nowrap">{row.type}</td>
-                      <td className={`py-2 px-3 sm:px-4 text-center ${row.north === 0 ? "text-slate-300 font-light" : "text-slate-700 font-medium"} ${activeRegion === "North" ? "bg-orange-50/70 font-bold text-orange-950" : ""}`}>
+                      <td className="py-2 px-3 sm:px-4 font-medium text-slate-800 whitespace-nowrap">
+                        {row.type}
+                      </td>
+                      <td
+                        className={`py-2 px-3 sm:px-4 text-center ${row.north === 0 ? "text-slate-300 font-light" : "text-slate-700 font-medium"} ${activeRegion === "North" ? "bg-orange-50/70 font-bold text-orange-950" : ""}`}
+                      >
                         {row.north}
                       </td>
-                      <td className={`py-2 px-3 sm:px-4 text-center ${row.south === 0 ? "text-slate-300 font-light" : "text-slate-700 font-medium"} ${activeRegion === "South" ? "bg-orange-50/70 font-bold text-orange-950" : ""}`}>
+                      <td
+                        className={`py-2 px-3 sm:px-4 text-center ${row.south === 0 ? "text-slate-300 font-light" : "text-slate-700 font-medium"} ${activeRegion === "South" ? "bg-orange-50/70 font-bold text-orange-950" : ""}`}
+                      >
                         {row.south}
                       </td>
-                      <td className={`py-2 px-3 sm:px-4 text-center ${row.east === 0 ? "text-slate-300 font-light" : "text-slate-700 font-medium"} ${activeRegion === "East" ? "bg-orange-50/70 font-bold text-orange-950" : ""}`}>
+                      <td
+                        className={`py-2 px-3 sm:px-4 text-center ${row.east === 0 ? "text-slate-300 font-light" : "text-slate-700 font-medium"} ${activeRegion === "East" ? "bg-orange-50/70 font-bold text-orange-950" : ""}`}
+                      >
                         {row.east}
                       </td>
-                      <td className={`py-2 px-3 sm:px-4 text-center ${row.west === 0 ? "text-slate-300 font-light" : "text-slate-700 font-medium"} ${activeRegion === "West" ? "bg-orange-50/70 font-bold text-orange-950" : ""}`}>
+                      <td
+                        className={`py-2 px-3 sm:px-4 text-center ${row.west === 0 ? "text-slate-300 font-light" : "text-slate-700 font-medium"} ${activeRegion === "West" ? "bg-orange-50/70 font-bold text-orange-950" : ""}`}
+                      >
                         {row.west}
                       </td>
                       <td className="py-2 px-3 sm:px-4 text-center font-bold text-amber-600">
@@ -502,8 +736,8 @@ function Overview({
                           isSelected
                             ? "bg-orange-50 border-orange-200 text-orange-950 font-bold shadow-2xs"
                             : hasCount
-                            ? "bg-slate-50 border-slate-200/80 text-slate-800"
-                            : "bg-slate-50/50 border-transparent text-slate-300"
+                              ? "bg-slate-50 border-slate-200/80 text-slate-800"
+                              : "bg-slate-50/50 border-transparent text-slate-300"
                         }`}
                       >
                         <div className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">
@@ -553,11 +787,21 @@ export default function AnalyticsDashboardPage() {
     user?.role === "branchGroup" ||
     user?.role === "rso" ||
     user?.role === "RSO";
-  const canAccessZoneFilter = isCentral || isNationalHead;
+  const userZones = useMemo(() => {
+    if (Array.isArray(user?.zones) && user.zones.length > 0) return user.zones;
+    if (user?.zone) return [user.zone];
+    if (user?.region) return [user.region];
+    return [];
+  }, [user?.zones, user?.zone, user?.region]);
+  const canAccessZoneFilter = isCentral || isNationalHead || isRSO;
 
   const [zonesList, setZonesList] = useState<string[]>([]);
   useEffect(() => {
     let active = true;
+    if (!isCentral && (isNationalHead || isRSO)) {
+      setZonesList(userZones);
+      return;
+    }
     zoneService
       .getZones({ isActive: true })
       .then((res) => {
@@ -571,7 +815,7 @@ export default function AnalyticsDashboardPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isCentral, isNationalHead, isRSO, userZones]);
 
   const [selectedRegion, setSelectedRegion] = useState<any>("All Regions");
   const [activeTab, setActiveTab] = useState<TabType>("National");
@@ -586,14 +830,14 @@ export default function AnalyticsDashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (isRSO && (user?.zone || user?.region)) {
-      const assigned = user.zone || user.region || "";
+    if (isRSO && userZones.length === 1) {
+      const assigned = userZones[0];
       if (assigned) {
         setActiveZoneRegion(assigned);
         setSelectedRegion(assigned as any);
       }
     }
-  }, [isRSO, user?.zone, user?.region]);
+  }, [isRSO, userZones]);
 
   // Live Incident Stats from API
   const [statsData, setStatsData] = useState<IncidentStatsData | null>(null);
@@ -648,7 +892,10 @@ export default function AnalyticsDashboardPage() {
           setNationalDashboardData(res.data || res);
         }
       } catch (err) {
-        console.warn("National dashboard API fallback to local computation:", err);
+        console.warn(
+          "National dashboard API fallback to local computation:",
+          err,
+        );
       }
     }
     fetchNational();
@@ -658,8 +905,11 @@ export default function AnalyticsDashboardPage() {
   }, []);
 
   // Live Incident Stats for Zone Overview
-  const [zoneBaselineData, setZoneBaselineData] = useState<IncidentStatsData | null>(null);
-  const [zoneMonthData, setZoneMonthData] = useState<IncidentStatsData | null>(null);
+  const [zoneBaselineData, setZoneBaselineData] =
+    useState<IncidentStatsData | null>(null);
+  const [zoneMonthData, setZoneMonthData] = useState<IncidentStatsData | null>(
+    null,
+  );
   const [loadingZoneStats, setLoadingZoneStats] = useState<boolean>(true);
   const [zoneStatsError, setZoneStatsError] = useState<string | null>(null);
 
@@ -774,7 +1024,9 @@ export default function AnalyticsDashboardPage() {
   const severityItems = useMemo(() => {
     const list = statsData?.severitySplit || [];
     return severityLevels.map((lvl) => {
-      const found = list.find((s) => s.name.toLowerCase() === lvl.toLowerCase());
+      const found = list.find(
+        (s) => s.name.toLowerCase() === lvl.toLowerCase(),
+      );
       return { name: lvl, value: found ? found.value : 0 };
     });
   }, [statsData]);
@@ -796,7 +1048,9 @@ export default function AnalyticsDashboardPage() {
         value: item.value,
         dash,
         offset,
-        color: SEVERITY_COLORS[item.name as keyof typeof SEVERITY_COLORS] || "#64748b",
+        color:
+          SEVERITY_COLORS[item.name as keyof typeof SEVERITY_COLORS] ||
+          "#64748b",
       };
     });
   }, [severityItems, totalSeverity]);
@@ -820,7 +1074,11 @@ export default function AnalyticsDashboardPage() {
       total: t.total || 0,
       open: t.open ?? 0,
       closed: t.closed ?? 0,
-      closureRate: t.closureRate || (t.total > 0 ? `${Math.round(((t.closed || 0) / t.total) * 100)}%` : "0%"),
+      closureRate:
+        t.closureRate ||
+        (t.total > 0
+          ? `${Math.round(((t.closed || 0) / t.total) * 100)}%`
+          : "0%"),
       Low: t.Low ?? t.low ?? 0,
       Medium: t.Medium ?? t.medium ?? 0,
       High: t.High ?? t.high ?? 0,
@@ -833,7 +1091,8 @@ export default function AnalyticsDashboardPage() {
     const open = activeZoneData?.openCases ?? 0;
     const critical = activeZoneData?.highOrCritical ?? 0;
     const rawRate = activeZoneData?.closureRate ?? "0%";
-    const closureRate = typeof rawRate === "string" ? rawRate.replace("%", "") : String(rawRate);
+    const closureRate =
+      typeof rawRate === "string" ? rawRate.replace("%", "") : String(rawRate);
     return { total, open, critical, closureRate };
   }, [activeZoneData]);
 
@@ -877,14 +1136,16 @@ export default function AnalyticsDashboardPage() {
         {/* Left: View Switcher (Segmented Control on Mobile, Inline on Desktop) */}
         <div className="w-full md:w-auto">
           <div className="w-full sm:w-auto grid grid-cols-3 sm:inline-flex items-center p-1 bg-slate-100/90 rounded-xl border border-slate-200/60 gap-1">
-            {(["National", "Zone Overview", "Escalation Matrix"] as TabType[]).map((tab) => {
+            {(
+              ["National", "Zone Overview", "Escalation Matrix"] as TabType[]
+            ).map((tab) => {
               const isActive = activeTab === tab;
               const shortLabel =
                 tab === "National"
                   ? "National"
                   : tab === "Zone Overview"
-                  ? "Zone"
-                  : "Escalation";
+                    ? "Zone"
+                    : "Escalation";
               const fullLabel = tab === "National" ? "National Overview" : tab;
 
               return (
@@ -908,46 +1169,67 @@ export default function AnalyticsDashboardPage() {
         {/* Right: Context Controls based on active tab */}
         <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-between md:justify-end w-full md:w-auto">
           {canAccessZoneFilter && activeTab === "National" && (
-            <div className="flex items-center gap-1 sm:gap-1.5 p-0.5 bg-slate-100/80 rounded-lg border border-slate-200/50 overflow-x-auto max-w-full scrollbar-none">
-              {["All Regions", ...(zonesList.length > 0 ? zonesList : ["North", "South", "East", "West"])].map((region) => {
-                const isActive = selectedRegion === region;
-                return (
-                  <button
-                    key={region}
-                    onClick={() => setSelectedRegion(region as any)}
-                    className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                      isActive
-                        ? "bg-slate-900 text-white shadow-2xs"
-                        : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
-                    }`}
-                  >
-                    {region}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {canAccessZoneFilter && activeTab === "Zone Overview" && (
-            <div className="flex items-center gap-2 flex-wrap max-w-full">
-              <div className="flex items-center gap-1 p-0.5 bg-slate-100/80 rounded-lg border border-slate-200/50 overflow-x-auto max-w-full scrollbar-none">
-                {["All", ...(zonesList.length > 0 ? zonesList : REGIONS)].map((r) => {
-                  const isActive = activeZoneRegion === r;
+            (isNationalHead || isRSO) && !isCentral && zonesList.length === 0 ? (
+              <span className="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-md">
+                No zones/RSOs assigned to your account yet
+              </span>
+            ) : (
+              <div className="flex items-center gap-1 sm:gap-1.5 p-0.5 bg-slate-100/80 rounded-lg border border-slate-200/50 overflow-x-auto max-w-full scrollbar-none">
+                {[
+                  "All Regions",
+                  ...(zonesList.length > 0
+                    ? zonesList
+                    : isCentral
+                      ? ["North", "South", "East", "West"]
+                      : []),
+                ].map((region) => {
+                  const isActive = selectedRegion === region;
                   return (
                     <button
-                      key={r}
-                      onClick={() => setActiveZoneRegion(r)}
+                      key={region}
+                      onClick={() => setSelectedRegion(region as any)}
                       className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                         isActive
                           ? "bg-slate-900 text-white shadow-2xs"
                           : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
                       }`}
                     >
-                      {r === "All" ? "All Zones" : r}
+                      {region}
                     </button>
                   );
                 })}
               </div>
+            )
+          )}
+
+          {canAccessZoneFilter && activeTab === "Zone Overview" && (
+            <div className="flex items-center gap-2 flex-wrap max-w-full">
+              {(isNationalHead || isRSO) && !isCentral && zonesList.length === 0 ? (
+                <span className="text-xs text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-md">
+                  No zones/RSOs assigned to your account yet
+                </span>
+              ) : (
+                <div className="flex items-center gap-1 p-0.5 bg-slate-100/80 rounded-lg border border-slate-200/50 overflow-x-auto max-w-full scrollbar-none">
+                  {["All", ...(zonesList.length > 0 ? zonesList : isCentral ? REGIONS : [])].map(
+                    (r) => {
+                      const isActive = activeZoneRegion === r;
+                      return (
+                        <button
+                          key={r}
+                          onClick={() => setActiveZoneRegion(r)}
+                          className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                            isActive
+                              ? "bg-slate-900 text-white shadow-2xs"
+                              : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
+                          }`}
+                        >
+                          {r === "All" ? "All Zones" : r}
+                        </button>
+                      );
+                    },
+                  )}
+                </div>
+              )}
 
               <select
                 value={activeZoneMonth}
@@ -1010,7 +1292,8 @@ export default function AnalyticsDashboardPage() {
                   {loadingStats && !statsData ? "..." : totalIncidents}
                 </div>
                 <div className="text-[11px] text-slate-400 font-medium mt-1">
-                  Across {nationalDashboardData?.totalCentres || 2260} monitored centres
+                  Across {nationalDashboardData?.totalCentres || 2260} monitored
+                  centres
                 </div>
               </div>
 
@@ -1077,7 +1360,9 @@ export default function AnalyticsDashboardPage() {
                   <h2 className="text-sm font-bold text-slate-900 tracking-tight">
                     Incident Trend by Severity
                   </h2>
-                  <span className="text-[11px] text-slate-400 font-normal sm:hidden">Scroll months →</span>
+                  <span className="text-[11px] text-slate-400 font-normal sm:hidden">
+                    Scroll months →
+                  </span>
                 </div>
 
                 <div className="h-60 sm:h-64 flex items-end justify-start sm:justify-center gap-6 sm:gap-10 md:gap-16 px-2 sm:px-4 overflow-x-auto scrollbar-thin">
@@ -1093,7 +1378,10 @@ export default function AnalyticsDashboardPage() {
                       const critH = ((item.critical || 0) / maxTrendVal) * 180;
 
                       return (
-                        <div key={`${item.month || idx}-${idx}`} className="flex flex-col items-center flex-shrink-0">
+                        <div
+                          key={`${item.month || idx}-${idx}`}
+                          className="flex flex-col items-center flex-shrink-0"
+                        >
                           <div className="w-11 sm:w-16 flex flex-col-reverse rounded-t-sm overflow-hidden shadow-xs transition-transform duration-300 hover:scale-[1.02]">
                             {(item.low || 0) > 0 && (
                               <div
@@ -1129,8 +1417,12 @@ export default function AnalyticsDashboardPage() {
                           </div>
 
                           <div className="text-center mt-2.5 sm:mt-3">
-                            <div className="text-[11px] sm:text-xs font-medium text-slate-700">{item.month}</div>
-                            <div className="text-xs sm:text-sm font-bold text-slate-900 mt-0.5 font-mono tabular-nums">{item.total}</div>
+                            <div className="text-[11px] sm:text-xs font-medium text-slate-700">
+                              {item.month}
+                            </div>
+                            <div className="text-xs sm:text-sm font-bold text-slate-900 mt-0.5 font-mono tabular-nums">
+                              {item.total}
+                            </div>
                           </div>
                         </div>
                       );
@@ -1166,7 +1458,11 @@ export default function AnalyticsDashboardPage() {
 
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 my-auto">
                   <div className="relative w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center shrink-0">
-                    <svg viewBox="0 0 180 180" aria-hidden="true" className="w-full h-full -rotate-90 transform overflow-visible">
+                    <svg
+                      viewBox="0 0 180 180"
+                      aria-hidden="true"
+                      className="w-full h-full -rotate-90 transform overflow-visible"
+                    >
                       {severitySegments
                         .filter((seg) => seg.dash > 0)
                         .map((seg) => (
@@ -1196,20 +1492,39 @@ export default function AnalyticsDashboardPage() {
                     </svg>
 
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                      <span className="text-[11px] sm:text-xs text-slate-400 font-medium">Total</span>
-                      <span className="text-lg sm:text-xl font-extrabold text-slate-900 font-mono tabular-nums">{totalSeverity}</span>
+                      <span className="text-[11px] sm:text-xs text-slate-400 font-medium">
+                        Total
+                      </span>
+                      <span className="text-lg sm:text-xl font-extrabold text-slate-900 font-mono tabular-nums">
+                        {totalSeverity}
+                      </span>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 sm:flex sm:flex-col gap-2 sm:gap-3 text-xs md:text-sm font-medium w-full sm:w-auto">
                     {severityItems.map((item) => {
-                      const color = SEVERITY_COLORS[item.name as keyof typeof SEVERITY_COLORS] || "#64748b";
+                      const color =
+                        SEVERITY_COLORS[
+                          item.name as keyof typeof SEVERITY_COLORS
+                        ] || "#64748b";
                       return (
-                        <div key={item.name} className="flex items-center gap-2">
-                          <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: color }} />
-                          <span className="text-slate-600 w-14 sm:w-16 text-xs">{item.name}</span>
-                          <span className="text-slate-400 font-normal hidden sm:inline">:</span>
-                          <span className="font-bold text-slate-900 text-xs sm:text-sm ml-auto sm:ml-0 font-mono tabular-nums">{item.value}</span>
+                        <div
+                          key={item.name}
+                          className="flex items-center gap-2"
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-xs shrink-0"
+                            style={{ backgroundColor: color }}
+                          />
+                          <span className="text-slate-600 w-14 sm:w-16 text-xs">
+                            {item.name}
+                          </span>
+                          <span className="text-slate-400 font-normal hidden sm:inline">
+                            :
+                          </span>
+                          <span className="font-bold text-slate-900 text-xs sm:text-sm ml-auto sm:ml-0 font-mono tabular-nums">
+                            {item.value}
+                          </span>
                         </div>
                       );
                     })}
@@ -1238,7 +1553,10 @@ export default function AnalyticsDashboardPage() {
                     {incidentsByType.map((item, idx) => {
                       const widthPercent = (item.count / maxTypeCount) * 100;
                       return (
-                        <div key={`${item.name || idx}-${idx}`} className="flex items-center gap-2 sm:gap-3 text-xs">
+                        <div
+                          key={`${item.name || idx}-${idx}`}
+                          className="flex items-center gap-2 sm:gap-3 text-xs"
+                        >
                           <div className="w-28 sm:w-40 md:w-44 text-right truncate text-slate-700 font-medium shrink-0 text-[11px] sm:text-xs">
                             {item.name}
                           </div>
@@ -1270,16 +1588,28 @@ export default function AnalyticsDashboardPage() {
                 ) : (
                   <div className="h-48 sm:h-56 flex items-end justify-between px-2 sm:px-8 pt-4 sm:pt-6">
                     {regionComparison.map((item, idx) => {
-                      const barHeight = ((item.count || 0) / maxRegionVal) * 160;
-                      const isSelected = selectedRegion === "All Regions" || (item.region && selectedRegion.toLowerCase() === item.region.toLowerCase());
+                      const barHeight =
+                        ((item.count || 0) / maxRegionVal) * 160;
+                      const isSelected =
+                        selectedRegion === "All Regions" ||
+                        (item.region &&
+                          selectedRegion.toLowerCase() ===
+                            item.region.toLowerCase());
 
                       return (
-                        <div key={`${item.region || idx}-${idx}`} className="flex flex-col items-center flex-1 max-w-[50px] sm:max-w-[60px]">
-                          <div className="text-xs font-bold text-slate-700 mb-1.5 font-mono tabular-nums">{item.count}</div>
+                        <div
+                          key={`${item.region || idx}-${idx}`}
+                          className="flex flex-col items-center flex-1 max-w-[50px] sm:max-w-[60px]"
+                        >
+                          <div className="text-xs font-bold text-slate-700 mb-1.5 font-mono tabular-nums">
+                            {item.count}
+                          </div>
                           <div
                             style={{ height: `${Math.max(barHeight, 4)}px` }}
                             className={`w-8 sm:w-12 rounded-t-sm transition-colors duration-300 ${
-                              isSelected ? "bg-amber-600 hover:bg-amber-700" : "bg-amber-600/40"
+                              isSelected
+                                ? "bg-amber-600 hover:bg-amber-700"
+                                : "bg-amber-600/40"
                             }`}
                           />
                           <div className="text-[10px] sm:text-[11px] font-medium text-slate-600 mt-2 sm:mt-2.5 truncate max-w-full text-center">
@@ -1299,7 +1629,9 @@ export default function AnalyticsDashboardPage() {
                 <h2 className="text-sm font-bold text-slate-900 tracking-tight">
                   Incident Type × Region
                 </h2>
-                <span className="text-[11px] text-slate-400 font-normal hidden sm:inline">Cross-regional breakdown</span>
+                <span className="text-[11px] text-slate-400 font-normal hidden sm:inline">
+                  Cross-regional breakdown
+                </span>
               </div>
 
               {/* Desktop View: Full Matrix Table */}
@@ -1307,18 +1639,41 @@ export default function AnalyticsDashboardPage() {
                 <table className="w-full min-w-[500px] text-xs text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-900 text-white">
-                      <th className="py-2.5 sm:py-3 px-3 sm:px-4 font-semibold whitespace-nowrap">Incident Type</th>
-                      <th className={`py-2.5 sm:py-3 px-3 sm:px-4 text-center font-semibold whitespace-nowrap ${selectedRegion === "North" ? "bg-slate-800" : ""}`}>North</th>
-                      <th className={`py-2.5 sm:py-3 px-3 sm:px-4 text-center font-semibold whitespace-nowrap ${selectedRegion === "South" ? "bg-slate-800" : ""}`}>South</th>
-                      <th className={`py-2.5 sm:py-3 px-3 sm:px-4 text-center font-semibold whitespace-nowrap ${selectedRegion === "East" ? "bg-slate-800" : ""}`}>East</th>
-                      <th className={`py-2.5 sm:py-3 px-3 sm:px-4 text-center font-semibold whitespace-nowrap ${selectedRegion === "West" ? "bg-slate-800" : ""}`}>West</th>
-                      <th className="py-2.5 sm:py-3 px-3 sm:px-4 text-center font-bold text-amber-400 whitespace-nowrap">Total</th>
+                      <th className="py-2.5 sm:py-3 px-3 sm:px-4 font-semibold whitespace-nowrap">
+                        Incident Type
+                      </th>
+                      <th
+                        className={`py-2.5 sm:py-3 px-3 sm:px-4 text-center font-semibold whitespace-nowrap ${selectedRegion === "North" ? "bg-slate-800" : ""}`}
+                      >
+                        North
+                      </th>
+                      <th
+                        className={`py-2.5 sm:py-3 px-3 sm:px-4 text-center font-semibold whitespace-nowrap ${selectedRegion === "South" ? "bg-slate-800" : ""}`}
+                      >
+                        South
+                      </th>
+                      <th
+                        className={`py-2.5 sm:py-3 px-3 sm:px-4 text-center font-semibold whitespace-nowrap ${selectedRegion === "East" ? "bg-slate-800" : ""}`}
+                      >
+                        East
+                      </th>
+                      <th
+                        className={`py-2.5 sm:py-3 px-3 sm:px-4 text-center font-semibold whitespace-nowrap ${selectedRegion === "West" ? "bg-slate-800" : ""}`}
+                      >
+                        West
+                      </th>
+                      <th className="py-2.5 sm:py-3 px-3 sm:px-4 text-center font-bold text-amber-400 whitespace-nowrap">
+                        Total
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {matrixData.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="text-center py-6 text-slate-400 font-medium">
+                        <td
+                          colSpan={6}
+                          className="text-center py-6 text-slate-400 font-medium"
+                        >
                           No incident matrix data found.
                         </td>
                       </tr>
@@ -1330,17 +1685,27 @@ export default function AnalyticsDashboardPage() {
                             key={`${row.type || idx}-${idx}`}
                             className={`transition-colors hover:bg-slate-50/80 ${isEven ? "bg-white" : "bg-slate-50/60"}`}
                           >
-                            <td className="py-2 px-3 sm:px-4 font-medium text-slate-800 whitespace-nowrap">{row.type}</td>
-                            <td className={`py-2 px-3 sm:px-4 text-center font-mono tabular-nums ${row.north === 0 ? "text-slate-300 font-light" : "text-slate-700 font-medium"} ${selectedRegion === "North" ? "bg-amber-50/70 font-bold text-amber-950" : ""}`}>
+                            <td className="py-2 px-3 sm:px-4 font-medium text-slate-800 whitespace-nowrap">
+                              {row.type}
+                            </td>
+                            <td
+                              className={`py-2 px-3 sm:px-4 text-center font-mono tabular-nums ${row.north === 0 ? "text-slate-300 font-light" : "text-slate-700 font-medium"} ${selectedRegion === "North" ? "bg-amber-50/70 font-bold text-amber-950" : ""}`}
+                            >
                               {row.north ?? 0}
                             </td>
-                            <td className={`py-2 px-3 sm:px-4 text-center font-mono tabular-nums ${row.south === 0 ? "text-slate-300 font-light" : "text-slate-700 font-medium"} ${selectedRegion === "South" ? "bg-amber-50/70 font-bold text-amber-950" : ""}`}>
+                            <td
+                              className={`py-2 px-3 sm:px-4 text-center font-mono tabular-nums ${row.south === 0 ? "text-slate-300 font-light" : "text-slate-700 font-medium"} ${selectedRegion === "South" ? "bg-amber-50/70 font-bold text-amber-950" : ""}`}
+                            >
                               {row.south ?? 0}
                             </td>
-                            <td className={`py-2 px-3 sm:px-4 text-center font-mono tabular-nums ${row.east === 0 ? "text-slate-300 font-light" : "text-slate-700 font-medium"} ${selectedRegion === "East" ? "bg-amber-50/70 font-bold text-amber-950" : ""}`}>
+                            <td
+                              className={`py-2 px-3 sm:px-4 text-center font-mono tabular-nums ${row.east === 0 ? "text-slate-300 font-light" : "text-slate-700 font-medium"} ${selectedRegion === "East" ? "bg-amber-50/70 font-bold text-amber-950" : ""}`}
+                            >
                               {row.east ?? 0}
                             </td>
-                            <td className={`py-2 px-3 sm:px-4 text-center font-mono tabular-nums ${row.west === 0 ? "text-slate-300 font-light" : "text-slate-700 font-medium"} ${selectedRegion === "West" ? "bg-amber-50/70 font-bold text-amber-950" : ""}`}>
+                            <td
+                              className={`py-2 px-3 sm:px-4 text-center font-mono tabular-nums ${row.west === 0 ? "text-slate-300 font-light" : "text-slate-700 font-medium"} ${selectedRegion === "West" ? "bg-amber-50/70 font-bold text-amber-950" : ""}`}
+                            >
                               {row.west ?? 0}
                             </td>
                             <td className="py-2 px-3 sm:px-4 text-center font-bold font-mono tabular-nums text-amber-600">
@@ -1391,8 +1756,8 @@ export default function AnalyticsDashboardPage() {
                                 isSelected
                                   ? "bg-amber-50 border-amber-300 text-amber-950 font-bold shadow-2xs"
                                   : hasCount
-                                  ? "bg-slate-50 border-slate-200/80 text-slate-800"
-                                  : "bg-slate-50/50 border-transparent text-slate-300"
+                                    ? "bg-slate-50 border-slate-200/80 text-slate-800"
+                                    : "bg-slate-50/50 border-transparent text-slate-300"
                               }`}
                             >
                               <div className="text-[10px] text-slate-500 font-medium uppercase tracking-wider">
@@ -1429,10 +1794,30 @@ export default function AnalyticsDashboardPage() {
             {/* KPI strip matching national view */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
               {[
-                { label: "Total Incidents", value: zoneKpis.total, icon: FolderOpen, tint: "bg-slate-100 text-slate-700 border-slate-200" },
-                { label: "Open Cases", value: zoneKpis.open, icon: Clock, tint: "bg-amber-50 text-amber-600 border-amber-200/60" },
-                { label: "High / Critical", value: zoneKpis.critical, icon: ShieldAlert, tint: "bg-rose-50 text-rose-600 border-rose-200/60" },
-                { label: "Closure Rate", value: `${zoneKpis.closureRate}%`, icon: CheckCircle2, tint: "bg-emerald-50 text-emerald-600 border-emerald-200/60" },
+                {
+                  label: "Total Incidents",
+                  value: zoneKpis.total,
+                  icon: FolderOpen,
+                  tint: "bg-slate-100 text-slate-700 border-slate-200",
+                },
+                {
+                  label: "Open Cases",
+                  value: zoneKpis.open,
+                  icon: Clock,
+                  tint: "bg-amber-50 text-amber-600 border-amber-200/60",
+                },
+                {
+                  label: "High / Critical",
+                  value: zoneKpis.critical,
+                  icon: ShieldAlert,
+                  tint: "bg-rose-50 text-rose-600 border-rose-200/60",
+                },
+                {
+                  label: "Closure Rate",
+                  value: `${zoneKpis.closureRate}%`,
+                  icon: CheckCircle2,
+                  tint: "bg-emerald-50 text-emerald-600 border-emerald-200/60",
+                },
               ].map((k, idx) => (
                 <div
                   key={idx}
@@ -1442,7 +1827,9 @@ export default function AnalyticsDashboardPage() {
                     <span className="text-xs font-semibold text-slate-600">
                       {k.label}
                     </span>
-                    <div className={`h-7 w-7 rounded-lg border flex items-center justify-center ${k.tint}`}>
+                    <div
+                      className={`h-7 w-7 rounded-lg border flex items-center justify-center ${k.tint}`}
+                    >
                       <k.icon className="h-4 w-4" />
                     </div>
                   </div>
@@ -1474,7 +1861,9 @@ export default function AnalyticsDashboardPage() {
         {activeTab === "Escalation Matrix" && (
           <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-6 md:p-8 shadow-sm space-y-4">
             <p className="text-xs md:text-sm text-slate-500 mb-2 leading-relaxed">
-              Every incident is routed automatically to a designated owner based on severity. Reps can escalate manually if an initial risk is understated.
+              Every incident is routed automatically to a designated owner based
+              on severity. Reps can escalate manually if an initial risk is
+              understated.
             </p>
 
             {/* Row 1: LOW */}
@@ -1491,21 +1880,38 @@ export default function AnalyticsDashboardPage() {
                 <ChevronRight className="w-4 h-4 text-slate-400 stroke-[2]" />
               </div>
               <div className="w-full md:w-64 lg:w-72 shrink-0">
-                <div className="text-sm md:text-[15px] font-bold text-slate-900">Area Operations Manager (AOM)</div>
-                <div className="text-xs text-slate-500 mt-0.5 hidden md:block">SLA: 3 working days (72 hrs)</div>
+                <div className="text-sm md:text-[15px] font-bold text-slate-900">
+                  Academic Operations Manager (AOM)
+                </div>
+                <div className="text-xs text-slate-500 mt-0.5 hidden md:block">
+                  SLA: 3 working days (72 hrs)
+                </div>
               </div>
               <div className="w-5 shrink-0 hidden md:flex items-center justify-center">
                 <ChevronRight className="w-4 h-4 text-slate-400 stroke-[2]" />
               </div>
               <div className="flex-1 text-xs md:text-sm text-slate-600 leading-relaxed">
-                Log the case, investigate locally, resolve and close. Include in weekly summary to BM.
+                Log the case, investigate locally, resolve and close. Include in
+                weekly summary to BM.
                 <div className="text-[11px] text-slate-500 mt-2 flex items-center gap-1.5 flex-wrap">
-                  <span className="font-semibold text-slate-700">Authorized Closure:</span>
-                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">AOM</span>
-                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">BM</span>
-                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">RSO</span>
-                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">National Head</span>
-                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">Central</span>
+                  <span className="font-semibold text-slate-700">
+                    Authorized Closure:
+                  </span>
+                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    AOM
+                  </span>
+                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    BM
+                  </span>
+                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    RSO
+                  </span>
+                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    National Head
+                  </span>
+                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    Central
+                  </span>
                 </div>
               </div>
             </div>
@@ -1524,20 +1930,35 @@ export default function AnalyticsDashboardPage() {
                 <ChevronRight className="w-4 h-4 text-slate-400 stroke-[2]" />
               </div>
               <div className="w-full md:w-64 lg:w-72 shrink-0">
-                <div className="text-sm md:text-[15px] font-bold text-slate-900">Business Manager (BM)</div>
-                <div className="text-xs text-slate-500 mt-0.5 hidden md:block">SLA: 48 hours</div>
+                <div className="text-sm md:text-[15px] font-bold text-slate-900">
+                  Business Manager (BM)
+                </div>
+                <div className="text-xs text-slate-500 mt-0.5 hidden md:block">
+                  SLA: 48 hours
+                </div>
               </div>
               <div className="w-5 shrink-0 hidden md:flex items-center justify-center">
                 <ChevronRight className="w-4 h-4 text-slate-400 stroke-[2]" />
               </div>
               <div className="flex-1 text-xs md:text-sm text-slate-600 leading-relaxed">
-                Review with AOM, agree corrective action, keep RSO informed via weekly rollup.
+                Review with AOM, agree corrective action, keep RSO informed via
+                weekly rollup.
                 <div className="text-[11px] text-slate-500 mt-2 flex items-center gap-1.5 flex-wrap">
-                  <span className="font-semibold text-slate-700">Authorized Closure:</span>
-                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">BM</span>
-                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">RSO</span>
-                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">National Head</span>
-                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">Central</span>
+                  <span className="font-semibold text-slate-700">
+                    Authorized Closure:
+                  </span>
+                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    BM
+                  </span>
+                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    RSO
+                  </span>
+                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    National Head
+                  </span>
+                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    Central
+                  </span>
                 </div>
               </div>
             </div>
@@ -1556,19 +1977,32 @@ export default function AnalyticsDashboardPage() {
                 <ChevronRight className="w-4 h-4 text-slate-400 stroke-[2]" />
               </div>
               <div className="w-full md:w-64 lg:w-72 shrink-0">
-                <div className="text-sm md:text-[15px] font-bold text-slate-900">Regional Safety Officer (RSO)</div>
-                <div className="text-xs text-slate-500 mt-0.5 hidden md:block">SLA: 24 hours</div>
+                <div className="text-sm md:text-[15px] font-bold text-slate-900">
+                  Regional Safety Officer (RSO)
+                </div>
+                <div className="text-xs text-slate-500 mt-0.5 hidden md:block">
+                  SLA: 24 hours
+                </div>
               </div>
               <div className="w-5 shrink-0 hidden md:flex items-center justify-center">
                 <ChevronRight className="w-4 h-4 text-slate-400 stroke-[2]" />
               </div>
               <div className="flex-1 text-xs md:text-sm text-slate-600 leading-relaxed">
-                Lead investigation directly, initiate parent/guardian communication, notify National Head & Central.
+                Lead investigation directly, initiate parent/guardian
+                communication, notify National Head & Central.
                 <div className="text-[11px] text-slate-500 mt-2 flex items-center gap-1.5 flex-wrap">
-                  <span className="font-semibold text-slate-700">Authorized Closure:</span>
-                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">RSO</span>
-                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">National Head</span>
-                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">Central</span>
+                  <span className="font-semibold text-slate-700">
+                    Authorized Closure:
+                  </span>
+                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    RSO
+                  </span>
+                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    National Head
+                  </span>
+                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    Central
+                  </span>
                 </div>
               </div>
             </div>
@@ -1587,17 +2021,28 @@ export default function AnalyticsDashboardPage() {
                 <ChevronRight className="w-4 h-4 text-slate-400 stroke-[2]" />
               </div>
               <div className="w-full md:w-64 lg:w-72 shrink-0">
-                <div className="text-sm md:text-[15px] font-bold text-slate-900">Central (All-Activity Admin)</div>
-                <div className="text-xs text-slate-500 mt-0.5 hidden md:block">SLA: 2 hours (immediate)</div>
+                <div className="text-sm md:text-[15px] font-bold text-slate-900">
+                  Central (All-Activity Admin)
+                </div>
+                <div className="text-xs text-slate-500 mt-0.5 hidden md:block">
+                  SLA: 2 hours (immediate)
+                </div>
               </div>
               <div className="w-5 shrink-0 hidden md:flex items-center justify-center">
                 <ChevronRight className="w-4 h-4 text-slate-400 stroke-[2]" />
               </div>
               <div className="flex-1 text-xs md:text-sm text-slate-600 leading-relaxed">
-                Emergency crisis response, legal/regulatory counsel, brand communications, direct board notification. RSO, National Head & Central notified simultaneously. Mandatory / statutory reporting triggered (POCSO, Corporal Punishment).
+                Emergency crisis response, legal/regulatory counsel, brand
+                communications, direct board notification. RSO, National Head &
+                Central notified simultaneously. Mandatory / statutory reporting
+                triggered (POCSO, Corporal Punishment).
                 <div className="text-[11px] text-slate-500 mt-2 flex items-center gap-1.5 flex-wrap">
-                  <span className="font-semibold text-slate-700">Authorized Closure:</span>
-                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">Central Admin Only</span>
+                  <span className="font-semibold text-slate-700">
+                    Authorized Closure:
+                  </span>
+                  <span className="bg-slate-100 border border-slate-200/60 text-slate-700 px-2 py-0.5 rounded-md text-[10px] font-semibold">
+                    Central Admin Only
+                  </span>
                 </div>
               </div>
             </div>
@@ -1606,13 +2051,14 @@ export default function AnalyticsDashboardPage() {
             <div className="bg-amber-50/60 border border-amber-200/70 rounded-2xl p-4 sm:p-5 flex items-start gap-3 shadow-2xs">
               <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <p className="text-xs text-amber-900 leading-relaxed font-normal">
-                Corporal Punishment and POCSO cases are treated as Critical by default and cannot be downgraded from this portal (statutory and mandatory reporting rules apply regardless of who logs the case).
+                Corporal Punishment and POCSO cases are treated as Critical by
+                default and cannot be downgraded from this portal (statutory and
+                mandatory reporting rules apply regardless of who logs the
+                case).
               </p>
             </div>
           </div>
         )}
-
-
       </div>
     </div>
   );

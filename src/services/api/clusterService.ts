@@ -40,6 +40,7 @@ export interface ClusterItem {
   centreCount?: number;
   centres?: (string | ClusterCentre)[];
   assignedBM?: AssignedBM | null;
+  assignedBMs?: AssignedBM[];
   aomCount?: number;
   supervisedAOMs?: SupervisedAOM[];
   isActive?: boolean;
@@ -97,6 +98,7 @@ export const clusterService = {
    */
   getClusters: async (params?: {
     zone?: string;
+    zones?: string;
     search?: string;
     unassigned?: boolean | string;
     isActive?: boolean | string;
@@ -154,4 +156,35 @@ export const clusterService = {
   restoreCluster: async (id: string): Promise<ClusterMutationResponse> => {
     return await api.put<ClusterMutationResponse>(`/clusters/${encodeURIComponent(id)}/restore`);
   },
+
+  /**
+   * Bulk import clusters from .xlsx, .xls, or .csv file (Central only)
+   * Endpoint: POST /api/clusters/bulk-import
+   */
+  bulkImportClusters: async (file: File): Promise<BulkImportClustersResponse> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return await api.post<BulkImportClustersResponse>("/clusters/bulk-import", formData);
+  },
 };
+
+export interface BulkImportClustersResponse {
+  success: boolean;
+  message?: string;
+  summary?: {
+    totalRows: number;
+    createdCount: number;
+    failedCount: number;
+  };
+  created?: ClusterItem[];
+  failed?: Array<{
+    row: number;
+    name?: string;
+    code?: string;
+    zone?: string;
+    reason: string;
+    existingId?: string;
+    id?: string;
+    _id?: string;
+  }>;
+}

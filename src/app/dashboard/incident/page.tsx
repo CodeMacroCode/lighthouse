@@ -108,7 +108,14 @@ export default function IncidentPage() {
     userRole === "regionalsafetyofficer" ||
     user?.role === "branchGroup";
 
-  const canAccessZoneDropdown = isCentral || isNationalHead;
+  const userZones = useMemo(() => {
+    if (Array.isArray(user?.zones) && user.zones.length > 0) return user.zones;
+    if (user?.zone) return [user.zone];
+    if (user?.region) return [user.region];
+    return [];
+  }, [user?.zones, user?.zone, user?.region]);
+
+  const canAccessZoneDropdown = isCentral || isNationalHead || isRSO;
 
   const [errorModal, setErrorModal] = useState<{
     open: boolean;
@@ -136,8 +143,19 @@ export default function IncidentPage() {
   });
 
   const zoneList: ZoneItem[] = useMemo(() => {
-    return Array.isArray(zonesData) ? zonesData : [];
-  }, [zonesData]);
+    const allZones = Array.isArray(zonesData) ? zonesData : [];
+    if (isCentral) return allZones;
+    if (isNationalHead || isRSO) {
+      if (userZones.length === 0) return [];
+      const matched = allZones.filter((z) =>
+        userZones.some((uz) => uz.toLowerCase() === z.name?.toLowerCase())
+      );
+      return matched.length > 0
+        ? matched
+        : userZones.map((name) => ({ _id: name, name, code: "" }));
+    }
+    return allZones;
+  }, [zonesData, isCentral, isNationalHead, isRSO, userZones]);
 
   const canReport = true;
   const canEdit = true;
@@ -192,8 +210,8 @@ export default function IncidentPage() {
         region:
           canAccessZoneDropdown && selectedRegion !== "all"
             ? selectedRegion
-            : isRSO && (user?.zone || user?.region)
-              ? user.zone || user.region
+            : isRSO && userZones.length === 1
+              ? userZones[0]
               : undefined,
       }),
     placeholderData: keepPreviousData,
@@ -229,8 +247,8 @@ export default function IncidentPage() {
         region:
           canAccessZoneDropdown && selectedRegion !== "all"
             ? selectedRegion
-            : isRSO && (user?.zone || user?.region)
-              ? user.zone || user.region
+            : isRSO && userZones.length === 1
+              ? userZones[0]
               : undefined,
       });
 
@@ -465,7 +483,7 @@ export default function IncidentPage() {
     const sev = (incident.severity || "Low").toLowerCase();
     if (isAOM && sev !== "low") {
       toast.error(
-        "Permission Denied: Area Operations Managers (AOM) can only update low-severity cases.",
+        "Permission Denied: Academic Operations Managers (AOM) can only update low-severity cases.",
       );
       return;
     }
@@ -498,7 +516,7 @@ export default function IncidentPage() {
     const sev = (incident.severity || "Low").toLowerCase();
     if (isAOM && sev !== "low") {
       toast.error(
-        "Permission Denied: Area Operations Managers (AOM) can only update low-severity cases.",
+        "Permission Denied: Academic Operations Managers (AOM) can only update low-severity cases.",
       );
       return;
     }
@@ -654,10 +672,10 @@ export default function IncidentPage() {
       });
     };
 
-    // Frontline Area Operations Managers (AOM) can only resolve and close Low-severity cases
+    // Frontline Academic Operations Managers (AOM) can only resolve and close Low-severity cases
     if (isAOM && sev !== "low") {
       showPermError(
-        "Permission Denied: Area Operations Managers (AOM) are only authorized to resolve and close Low-severity cases.",
+        "Permission Denied: Academic Operations Managers (AOM) are only authorized to resolve and close Low-severity cases.",
       );
       return false;
     }
@@ -696,7 +714,7 @@ export default function IncidentPage() {
     } else if (sev === "medium") {
       if (role === PREK_ROLES.AOM || isAOM) {
         showPermError(
-          "Permission Denied: Area Operations Managers (AOM) are not authorized to close Medium-severity incidents. Medium incidents must be resolved by Business Manager (BM).",
+          "Permission Denied: Academic Operations Managers (AOM) are not authorized to close Medium-severity incidents. Medium incidents must be resolved by Business Manager (BM).",
         );
         return false;
       }
@@ -708,7 +726,7 @@ export default function IncidentPage() {
     const sev = (selectedIncident?.severity || "Low").toLowerCase();
     if (isAOM && sev !== "low") {
       toast.error(
-        "Permission Denied: Area Operations Managers (AOM) can only update low-severity cases.",
+        "Permission Denied: Academic Operations Managers (AOM) can only update low-severity cases.",
       );
       return;
     }
@@ -773,7 +791,7 @@ export default function IncidentPage() {
     const sev = (selectedIncident?.severity || "Low").toLowerCase();
     if (isAOM && sev !== "low") {
       toast.error(
-        "Permission Denied: Area Operations Managers (AOM) can only update low-severity cases.",
+        "Permission Denied: Academic Operations Managers (AOM) can only update low-severity cases.",
       );
       return;
     }
@@ -962,11 +980,17 @@ export default function IncidentPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Zones</SelectItem>
-                {zoneList.map((z) => (
-                  <SelectItem key={z._id || z.name} value={z.name}>
-                    {z.name} {z.code ? `(${z.code})` : ""}
-                  </SelectItem>
-                ))}
+                {(isNationalHead || isRSO) && !isCentral && zoneList.length === 0 ? (
+                  <div className="px-2 py-2 text-xs text-amber-700">
+                    No zones/RSOs assigned to your account yet
+                  </div>
+                ) : (
+                  zoneList.map((z) => (
+                    <SelectItem key={z._id || z.name} value={z.name}>
+                      {z.name} {z.code ? `(${z.code})` : ""}
+                    </SelectItem>
+                  ))
+                )}
               </SelectContent>
             </Select>
           )}

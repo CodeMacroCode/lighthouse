@@ -32,6 +32,15 @@ import { useAccessStore } from "@/store/accessStore";
 import { ColumnVisibilitySelector } from "@/components/column-visibility-selector";
 import { SearchBar } from "@/components/search-bar/SearchBarPagination";
 import { Combobox } from "@/components/ui/combobox";
+import { useExport } from "@/hooks/useExport";
+import { BulkImportAOMModal } from "@/components/users/BulkImportAOMModal";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Tooltip,
   TooltipTrigger,
@@ -343,12 +352,17 @@ export default function CoordinatorPage() {
   const queryClient = useQueryClient();
   const { login: authLogin } = useAuthStore();
   const user = useAuthStore((state) => state.decodedToken);
+  const { exportToPDF, exportToExcel } = useExport();
   const normalizedRole = normalizePrekRole(user?.role);
   const isCentral =
     normalizedRole === PREK_ROLES.CENTRAL ||
     user?.role === "superAdmin" ||
     user?.role === "central" ||
     user?.role === "Central";
+  const canBulkImportAOM =
+    isCentral ||
+    (Array.isArray((user as any)?.permissions) &&
+      (user as any).permissions.includes("users.bulk_import"));
   const { setAccess } = useAccessStore();
 
   const [pagination, setPagination] = useState<PaginationState>({
@@ -361,6 +375,7 @@ export default function CoordinatorPage() {
 
   const [filterZone, setFilterZone] = useState<string | undefined>();
   const [filterCluster, setFilterCluster] = useState<string | undefined>();
+  const [filterStatus, setFilterStatus] = useState<string>("all");
 
   const [loginAsLoading, setLoginAsLoading] = useState<string | null>(null);
 
@@ -434,7 +449,11 @@ export default function CoordinatorPage() {
   }, [zonesData, availableZones.length]);
 
   useEffect(() => {
-    if (clustersData && clustersData.length > 0 && availableClusters.length === 0) {
+    if (
+      clustersData &&
+      clustersData.length > 0 &&
+      availableClusters.length === 0
+    ) {
       setAvailableClusters(clustersData);
       clustersLoadedRef.current = true;
     }
@@ -511,6 +530,7 @@ export default function CoordinatorPage() {
       debouncedSearch,
       filterZone,
       filterCluster,
+      filterStatus,
     ],
     queryFn: async () => {
       return await userService.getUsers({
@@ -522,6 +542,7 @@ export default function CoordinatorPage() {
         search: debouncedSearch || undefined,
         zone: filterZone || undefined,
         cluster: filterCluster || undefined,
+        status: filterStatus !== "all" ? filterStatus : undefined,
       });
     },
   });
@@ -617,19 +638,25 @@ export default function CoordinatorPage() {
     setFilterZone(nextZone);
     if (nextZone && filterCluster) {
       const matched = masterClusters.find(
-        (c) => c.name.toLowerCase() === filterCluster.toLowerCase()
+        (c) => c.name.toLowerCase() === filterCluster.toLowerCase(),
       );
-      if (matched?.zone && matched.zone.toLowerCase() !== nextZone.toLowerCase()) {
+      if (
+        matched?.zone &&
+        matched.zone.toLowerCase() !== nextZone.toLowerCase()
+      ) {
         setFilterCluster(undefined);
       }
     }
   };
 
-  const hasActiveFilters = Boolean(filterZone || filterCluster || searchInput);
+  const hasActiveFilters = Boolean(
+    filterZone || filterCluster || filterStatus !== "all" || searchInput
+  );
 
   const handleClearAllFilters = () => {
     setFilterZone(undefined);
     setFilterCluster(undefined);
+    setFilterStatus("all");
     setSearchInput("");
   };
 
@@ -663,7 +690,10 @@ export default function CoordinatorPage() {
   }, [formZoneItems, editZone]);
 
   const allUniqueClusters = useMemo(() => {
-    const map = new Map<string, { name: string; code?: string; zone?: string }>();
+    const map = new Map<
+      string,
+      { name: string; code?: string; zone?: string }
+    >();
     masterClusters.forEach((c) => {
       if (c.name) {
         map.set(c.name.toLowerCase(), {
@@ -847,7 +877,9 @@ export default function CoordinatorPage() {
   const createMutation = useMutation({
     mutationFn: async (payload: any) => {
       if (!isCentral) {
-        throw new Error("Access Restricted: Only Central administrators have authority for user administration.");
+        throw new Error(
+          "Access Restricted: Only Central administrators have authority for user administration.",
+        );
       }
       return await userService.createUser({
         ...payload,
@@ -860,14 +892,14 @@ export default function CoordinatorPage() {
       setAddZone("");
       setAddCluster("");
       setAddCentre("");
-      toast.success("Area Operations Manager added successfully.");
+      toast.success("Academic Operations Manager added successfully.");
       refetch();
     },
     onError: (err: any) => {
       toast.error(
         getProperErrorMessage(
           err,
-          "Failed to create Area Operations Manager",
+          "Failed to create Academic Operations Manager",
         ),
       );
     },
@@ -876,7 +908,9 @@ export default function CoordinatorPage() {
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
       if (!isCentral) {
-        throw new Error("Access Restricted: Only Central administrators have authority for user administration.");
+        throw new Error(
+          "Access Restricted: Only Central administrators have authority for user administration.",
+        );
       }
       return await userService.updateUser(id, data);
     },
@@ -887,14 +921,14 @@ export default function CoordinatorPage() {
       setEditZone("");
       setEditCluster("");
       setEditCentre("");
-      toast.success("Area Operations Manager updated successfully.");
+      toast.success("Academic Operations Manager updated successfully.");
       refetch();
     },
     onError: (err: any) => {
       toast.error(
         getProperErrorMessage(
           err,
-          "Failed to update Area Operations Manager",
+          "Failed to update Academic Operations Manager",
         ),
       );
     },
@@ -903,19 +937,21 @@ export default function CoordinatorPage() {
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
       if (!isCentral) {
-        throw new Error("Access Restricted: Only Central administrators have authority for user administration.");
+        throw new Error(
+          "Access Restricted: Only Central administrators have authority for user administration.",
+        );
       }
       return await userService.deleteUser(id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["aomUsers"] });
-      toast.success("Area Operations Manager deleted successfully.");
+      toast.success("Academic Operations Manager deleted successfully.");
       refetch();
     },
     onError: (err: any) => {
       toast.error(
         err.response?.data?.message ||
-          "Failed to delete Area Operations Manager",
+          "Failed to delete Academic Operations Manager",
       );
     },
   });
@@ -923,7 +959,9 @@ export default function CoordinatorPage() {
   const deactivateMutation = useMutation({
     mutationFn: async (user: AOMUser) => {
       if (!isCentral) {
-        throw new Error("Access Restricted: Only Central administrators can activate or deactivate users.");
+        throw new Error(
+          "Access Restricted: Only Central administrators can activate or deactivate users.",
+        );
       }
       const currentActive = user.isActive !== undefined ? user.isActive : true;
       return await userService.updateUserStatus(user._id, !currentActive);
@@ -941,7 +979,9 @@ export default function CoordinatorPage() {
   const handleDelete = useCallback(
     (user: AOMUser) => {
       if (!isCentral) {
-        toast.error("Access Restricted: Only Central administrators have authority for user administration.");
+        toast.error(
+          "Access Restricted: Only Central administrators have authority for user administration.",
+        );
         return;
       }
       if (
@@ -959,7 +999,7 @@ export default function CoordinatorPage() {
   const columns: any[] = useMemo(
     () => [
       {
-        header: "Area Operations Manager",
+        header: "Academic Operations Manager",
         accessorKey: "name",
         cell: ({ row }) => {
           const user = row.original;
@@ -1116,7 +1156,8 @@ export default function CoordinatorPage() {
               header: "Action",
               cell: ({ row }: any) => {
                 const user = row.original;
-                const isAct = user.isActive !== undefined ? user.isActive : true;
+                const isAct =
+                  user.isActive !== undefined ? user.isActive : true;
                 return (
                   <div className="flex items-center justify-center gap-1.5 w-full">
                     <button
@@ -1166,7 +1207,13 @@ export default function CoordinatorPage() {
           ]
         : []),
     ],
-    [handleLoginAs, loginAsLoading, handleDelete, deactivateMutation, isCentral],
+    [
+      handleLoginAs,
+      loginAsLoading,
+      handleDelete,
+      deactivateMutation,
+      isCentral,
+    ],
   );
 
   const { table, tableElement } = useCustomTable({
@@ -1178,7 +1225,7 @@ export default function CoordinatorPage() {
     onPaginationChange: setPagination,
     onSortingChange: setSorting,
     sorting,
-    emptyMessage: "No Area Operations Managers found",
+    emptyMessage: "No Academic Operations Managers found",
     pageSizeOptions: [5, 10, 15, 20, 50, 100],
     showSerialNumber: true,
     enableSorting: true,
@@ -1192,7 +1239,9 @@ export default function CoordinatorPage() {
   const handleAddSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!isCentral) {
-      toast.error("Access Restricted: Only Central administrators have authority for user administration.");
+      toast.error(
+        "Access Restricted: Only Central administrators have authority for user administration.",
+      );
       return;
     }
     const formData = new FormData(e.currentTarget);
@@ -1232,7 +1281,9 @@ export default function CoordinatorPage() {
   const handleEditSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!isCentral) {
-      toast.error("Access Restricted: Only Central administrators have authority for user administration.");
+      toast.error(
+        "Access Restricted: Only Central administrators have authority for user administration.",
+      );
       return;
     }
     if (!selectedAOM) return;
@@ -1279,23 +1330,117 @@ export default function CoordinatorPage() {
   return (
     <div className="p-4 sm:p-6 flex flex-col space-y-4 animate-in fade-in duration-300">
       {/* Toolbar / Filters & Actions */}
-      <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-4">
-        <div className="flex flex-wrap gap-2 sm:gap-3 items-center">
-          {/* Search Bar */}
-          <SearchBar
-            value={searchInput}
-            onChange={setSearchInput}
-            placeholder="Search AOM by name, username, cluster..."
-            width="w-full sm:w-[260px] md:w-[300px]"
-          />
+      <div className="flex flex-col gap-3">
+        {/* Top Row: Search + Columns + Action Buttons */}
+        <div className="flex flex-col xl:flex-row justify-between items-stretch xl:items-center gap-3">
+          <div className="flex flex-wrap sm:flex-nowrap gap-2 items-center">
+            {/* Search Bar */}
+            <SearchBar
+              value={searchInput}
+              onChange={setSearchInput}
+              placeholder="Search AOM by name, username, cluster..."
+              width="w-full sm:w-[260px] md:w-[300px]"
+            />
 
-          {/* Column Visibility */}
-          <ColumnVisibilitySelector
-            columns={table.getAllColumns()}
-            buttonVariant="outline"
-            buttonSize="default"
-          />
+            {/* Column Visibility */}
+            <ColumnVisibilitySelector
+              columns={table.getAllColumns()}
+              buttonVariant="outline"
+              buttonSize="default"
+            />
+          </div>
 
+        <div className="flex flex-wrap sm:flex-nowrap gap-2 items-center shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              const columnsForExport = [
+                { key: "name", header: "AOM Name" },
+                { key: "zone", header: "Zone" },
+                { key: "cluster", header: "Cluster" },
+                { key: "centreName", header: "Assigned Centre" },
+                ...(isCentral ? [{ key: "username", header: "Username" }] : []),
+                { key: "email", header: "Email" },
+                { key: "phone", header: "Mobile" },
+                {
+                  key: "isActive",
+                  header: "Status",
+                  formatter: (val: unknown) => ((val as boolean) ? "Active" : "Inactive"),
+                },
+                { key: "createdAt", header: "Registration Date" },
+              ];
+              exportToPDF(aomList, columnsForExport, {
+                title: "Academic Operations Manager (AOM) Report",
+                filename: "aom_report",
+              });
+            }}
+            className="gap-2 cursor-pointer h-9 whitespace-nowrap"
+          >
+            Export PDF
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              const columnsForExport = [
+                { key: "name", header: "AOM Name" },
+                { key: "zone", header: "Zone" },
+                { key: "cluster", header: "Cluster" },
+                { key: "centreName", header: "Assigned Centre" },
+                ...(isCentral ? [{ key: "username", header: "Username" }] : []),
+                { key: "email", header: "Email" },
+                { key: "phone", header: "Mobile" },
+                {
+                  key: "isActive",
+                  header: "Status",
+                  formatter: (val: unknown) => ((val as boolean) ? "Active" : "Inactive"),
+                },
+                { key: "createdAt", header: "Registration Date" },
+              ];
+              exportToExcel(aomList, columnsForExport, {
+                filename: "AOM_Report",
+              });
+            }}
+            className="gap-2 cursor-pointer h-9 whitespace-nowrap"
+          >
+            Export Excel
+          </Button>
+
+          {/* Bulk Import AOMs Button */}
+          {canBulkImportAOM && (
+            <BulkImportAOMModal
+              onSuccess={() =>
+                queryClient.invalidateQueries({ queryKey: ["aomUsers"] })
+              }
+            />
+          )}
+
+          {/* Add AOM Button */}
+          {isCentral && (
+            <Button
+              type="button"
+              className="cursor-pointer w-full sm:w-auto shrink-0 bg-blue-600 hover:bg-blue-700 text-white h-9 whitespace-nowrap"
+              onClick={() => {
+                setShowAddPassword(false);
+                setAddZone("");
+                setAddCluster("");
+                setAddCentre("");
+                fetchZonesOnDemand();
+                fetchClustersOnDemand();
+                fetchCentresOnDemand();
+                setIsAddOpen(true);
+              }}
+              disabled={createMutation.isPending}
+            >
+              Add Academic Operations Manager
+            </Button>
+          )}
+        </div>
+        </div>
+
+        {/* Bottom Row: Filters */}
+        <div className="flex flex-wrap gap-2 items-center">
           {/* Zone Filter */}
           <Combobox
             items={zoneOptions}
@@ -1322,6 +1467,25 @@ export default function CoordinatorPage() {
             clearable={true}
           />
 
+          {/* Status Filter */}
+          <Select
+            value={filterStatus}
+            onValueChange={(val) => {
+              setFilterStatus(val);
+              setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-[150px] bg-white h-9">
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="inactive">Inactive</SelectItem>
+              <SelectItem value="locked">Locked</SelectItem>
+            </SelectContent>
+          </Select>
+
           {/* Clear Filters Button */}
           {hasActiveFilters && (
             <Button
@@ -1337,27 +1501,6 @@ export default function CoordinatorPage() {
             </Button>
           )}
         </div>
-
-        {/* Add AOM Button */}
-        {isCentral && (
-          <Button
-            type="button"
-            className="cursor-pointer w-full sm:w-auto shrink-0 bg-blue-600 hover:bg-blue-700 text-white"
-            onClick={() => {
-              setShowAddPassword(false);
-              setAddZone("");
-              setAddCluster("");
-              setAddCentre("");
-              fetchZonesOnDemand();
-              fetchClustersOnDemand();
-              fetchCentresOnDemand();
-              setIsAddOpen(true);
-            }}
-            disabled={createMutation.isPending}
-          >
-            Add Area Operations Manager
-          </Button>
-        )}
       </div>
 
       {/* Table */}
@@ -1366,300 +1509,95 @@ export default function CoordinatorPage() {
       {/* Add Dialog */}
       {isCentral && (
         <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto">
-          <form onSubmit={handleAddSubmit} className="space-y-4">
-            <DialogHeader>
-              <DialogTitle>Add Area Operations Manager</DialogTitle>
-            </DialogHeader>
-
-            <div className="grid gap-3">
-              <div className="grid gap-1.5">
-                <Label htmlFor="add-name">Area Operations Manager Name *</Label>
-                <Input
-                  id="add-name"
-                  name="name"
-                  placeholder="e.g. Sunil Gupta (AOM Delhi Area)"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="grid gap-1.5">
-                  <Label htmlFor="add-zone">Zone *</Label>
-                  <input type="hidden" name="zone" value={addZone} />
-                  <Combobox
-                    items={addZoneItems}
-                    value={addZone}
-                    onValueChange={(val) => {
-                      const newZone = val || "";
-                      setAddZone(newZone);
-                      if (
-                        addCluster &&
-                        !allUniqueClusters.some(
-                          (c) =>
-                            c.name.toLowerCase() === addCluster.toLowerCase() &&
-                            (!c.zone || c.zone.toLowerCase() === newZone.toLowerCase()),
-                        )
-                      ) {
-                        setAddCluster("");
-                      }
-                    }}
-                    onOpenChange={(isOpen) => {
-                      if (isOpen) fetchZonesOnDemand();
-                    }}
-                    placeholder={isLoadingZones ? "Loading zones..." : "Select Zone"}
-                    searchPlaceholder="Search zone..."
-                    emptyMessage={isLoadingZones ? "Loading zones..." : "No zones found."}
-                    width="w-full"
-                    className="h-9 text-xs bg-white text-slate-800 font-normal border-slate-200 hover:bg-slate-50"
-                  />
-                </div>
-
-                <div className="grid gap-1.5">
-                  <Label htmlFor="add-cluster">Cluster *</Label>
-                  <input type="hidden" name="cluster" value={addCluster} />
-                  <Combobox
-                    items={addClusterItems}
-                    value={addCluster}
-                    onValueChange={(val) => {
-                      const newCluster = val || "";
-                      setAddCluster(newCluster);
-                      const matched = allUniqueClusters.find(
-                        (c) => c.name.toLowerCase() === newCluster.toLowerCase(),
-                      );
-                      if (matched?.zone && !addZone) {
-                        setAddZone(matched.zone);
-                      }
-                    }}
-                    onOpenChange={(isOpen) => {
-                      if (isOpen) fetchClustersOnDemand();
-                    }}
-                    placeholder={
-                      isLoadingClusters ? "Loading clusters..." : "Select Cluster"
-                    }
-                    searchPlaceholder="Search cluster..."
-                    emptyMessage={
-                      isLoadingClusters
-                        ? "Loading clusters..."
-                        : addZone
-                        ? `No clusters found in ${addZone}`
-                        : "No clusters found."
-                    }
-                    width="w-full"
-                    className="h-9 text-xs bg-white text-slate-800 font-normal border-slate-200 hover:bg-slate-50"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-1.5">
-                <Label htmlFor="add-centres">Assigned Centre</Label>
-                <input type="hidden" name="centres" value={addCentre} />
-                <Combobox
-                  items={addCentreItems}
-                  value={addCentre}
-                  onValueChange={(val) => {
-                    const newCentre = val || "";
-                    setAddCentre(newCentre);
-                    if (newCentre) {
-                      const matched = allUniqueCentres.find(
-                        (c) => c.name.toLowerCase() === newCentre.toLowerCase(),
-                      );
-                      if (matched?.cluster && !addCluster) {
-                        setAddCluster(matched.cluster);
-                      }
-                      if (matched?.zone && !addZone) {
-                        setAddZone(matched.zone);
-                      }
-                    }
-                  }}
-                  onOpenChange={(isOpen) => {
-                    if (isOpen) fetchCentresOnDemand();
-                  }}
-                  placeholder={
-                    isLoadingCentres
-                      ? "Loading centres..."
-                      : "Select Centre / School"
-                  }
-                  searchPlaceholder="Search centre or code..."
-                  emptyMessage={
-                    isLoadingCentres
-                      ? "Loading centres..."
-                      : addCluster
-                      ? `No centres found in ${addCluster}`
-                      : addZone
-                      ? `No centres found in ${addZone}`
-                      : "No centres found."
-                  }
-                  width="w-full"
-                  className="h-9 text-xs bg-white text-slate-800 font-normal border-slate-200 hover:bg-slate-50"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="grid gap-1.5">
-                  <Label htmlFor="add-email">Email</Label>
-                  <Input
-                    id="add-email"
-                    name="email"
-                    type="email"
-                    placeholder="aom.delhi@lighthouse.com"
-                  />
-                </div>
-
-                <div className="grid gap-1.5">
-                  <Label htmlFor="add-mobileNo">Mobile No</Label>
-                  <Input
-                    id="add-mobileNo"
-                    name="mobileNo"
-                    type="tel"
-                    placeholder="10-digit number"
-                    pattern="[0-9]{10}"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-1.5">
-                <Label htmlFor="add-username">Username *</Label>
-                <Input
-                  id="add-username"
-                  name="username"
-                  placeholder="e.g. aom_delhi"
-                  required
-                />
-              </div>
-
-              <div className="grid gap-1.5">
-                <Label htmlFor="add-password">Password *</Label>
-                <div className="relative">
-                  <Input
-                    id="add-password"
-                    name="password"
-                    type={showAddPassword ? "text" : "password"}
-                    placeholder="Enter password"
-                    className="pr-10"
-                    required
-                  />
-                  <button
-                    type="button"
-                    aria-label={
-                      showAddPassword ? "Hide password" : "Show password"
-                    }
-                    onClick={() => setShowAddPassword(!showAddPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus-visible:outline-none"
-                  >
-                    {showAddPassword ? (
-                      <EyeOff className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <Eye className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <DialogFooter className="pt-2">
-              <DialogClose asChild>
-                <Button type="button" variant="outline">
-                  Cancel
-                </Button>
-              </DialogClose>
-              <Button
-                type="submit"
-                className="bg-blue-600 hover:bg-blue-700 text-white"
-                disabled={createMutation.isPending}
-              >
-                {createMutation.isPending ? "Saving..." : "Add AOM"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-      )}
-
-      {/* Edit Dialog */}
-      {isCentral && (
-        <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto">
-          {selectedAOM && (
-            <form onSubmit={handleEditSubmit} className="space-y-4">
+          <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto">
+            <form onSubmit={handleAddSubmit} className="space-y-4">
               <DialogHeader>
-                <DialogTitle>Edit Area Operations Manager</DialogTitle>
+                <DialogTitle>Add Academic Operations Manager</DialogTitle>
               </DialogHeader>
 
               <div className="grid gap-3">
                 <div className="grid gap-1.5">
-                  <Label htmlFor="edit-name">
-                    Area Operations Manager Name *
+                  <Label htmlFor="add-name">
+                    Academic Operations Manager Name *
                   </Label>
                   <Input
-                    id="edit-name"
+                    id="add-name"
                     name="name"
-                    defaultValue={selectedAOM.name}
+                    placeholder="e.g. Sunil Gupta (AOM Delhi Area)"
                     required
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="grid gap-1.5">
-                    <Label htmlFor="edit-zone">Zone *</Label>
-                    <input type="hidden" name="zone" value={editZone} />
+                    <Label htmlFor="add-zone">Zone *</Label>
+                    <input type="hidden" name="zone" value={addZone} />
                     <Combobox
-                      items={editZoneItems}
-                      value={editZone}
+                      items={addZoneItems}
+                      value={addZone}
                       onValueChange={(val) => {
                         const newZone = val || "";
-                        setEditZone(newZone);
+                        setAddZone(newZone);
                         if (
-                          editCluster &&
+                          addCluster &&
                           !allUniqueClusters.some(
                             (c) =>
-                              c.name.toLowerCase() === editCluster.toLowerCase() &&
-                              (!c.zone || c.zone.toLowerCase() === newZone.toLowerCase()),
+                              c.name.toLowerCase() ===
+                                addCluster.toLowerCase() &&
+                              (!c.zone ||
+                                c.zone.toLowerCase() === newZone.toLowerCase()),
                           )
                         ) {
-                          setEditCluster("");
+                          setAddCluster("");
                         }
                       }}
                       onOpenChange={(isOpen) => {
                         if (isOpen) fetchZonesOnDemand();
                       }}
-                      placeholder={isLoadingZones ? "Loading zones..." : "Select Zone"}
+                      placeholder={
+                        isLoadingZones ? "Loading zones..." : "Select Zone"
+                      }
                       searchPlaceholder="Search zone..."
-                      emptyMessage={isLoadingZones ? "Loading zones..." : "No zones found."}
+                      emptyMessage={
+                        isLoadingZones ? "Loading zones..." : "No zones found."
+                      }
                       width="w-full"
                       className="h-9 text-xs bg-white text-slate-800 font-normal border-slate-200 hover:bg-slate-50"
                     />
                   </div>
 
                   <div className="grid gap-1.5">
-                    <Label htmlFor="edit-cluster">Cluster *</Label>
-                    <input type="hidden" name="cluster" value={editCluster} />
+                    <Label htmlFor="add-cluster">Cluster *</Label>
+                    <input type="hidden" name="cluster" value={addCluster} />
                     <Combobox
-                      items={editClusterItems}
-                      value={editCluster}
+                      items={addClusterItems}
+                      value={addCluster}
                       onValueChange={(val) => {
                         const newCluster = val || "";
-                        setEditCluster(newCluster);
+                        setAddCluster(newCluster);
                         const matched = allUniqueClusters.find(
-                          (c) => c.name.toLowerCase() === newCluster.toLowerCase(),
+                          (c) =>
+                            c.name.toLowerCase() === newCluster.toLowerCase(),
                         );
-                        if (matched?.zone && !editZone) {
-                          setEditZone(matched.zone);
+                        if (matched?.zone && !addZone) {
+                          setAddZone(matched.zone);
                         }
                       }}
                       onOpenChange={(isOpen) => {
                         if (isOpen) fetchClustersOnDemand();
                       }}
                       placeholder={
-                        isLoadingClusters ? "Loading clusters..." : "Select Cluster"
+                        isLoadingClusters
+                          ? "Loading clusters..."
+                          : "Select Cluster"
                       }
                       searchPlaceholder="Search cluster..."
                       emptyMessage={
                         isLoadingClusters
                           ? "Loading clusters..."
-                          : editZone
-                          ? `No clusters found in ${editZone}`
-                          : "No clusters found."
+                          : addZone
+                            ? `No clusters found in ${addZone}`
+                            : "No clusters found."
                       }
                       width="w-full"
                       className="h-9 text-xs bg-white text-slate-800 font-normal border-slate-200 hover:bg-slate-50"
@@ -1668,23 +1606,24 @@ export default function CoordinatorPage() {
                 </div>
 
                 <div className="grid gap-1.5">
-                  <Label htmlFor="edit-centres">Assigned Centre</Label>
-                  <input type="hidden" name="centres" value={editCentre} />
+                  <Label htmlFor="add-centres">Assigned Centre</Label>
+                  <input type="hidden" name="centres" value={addCentre} />
                   <Combobox
-                    items={editCentreItems}
-                    value={editCentre}
+                    items={addCentreItems}
+                    value={addCentre}
                     onValueChange={(val) => {
                       const newCentre = val || "";
-                      setEditCentre(newCentre);
+                      setAddCentre(newCentre);
                       if (newCentre) {
                         const matched = allUniqueCentres.find(
-                          (c) => c.name.toLowerCase() === newCentre.toLowerCase(),
+                          (c) =>
+                            c.name.toLowerCase() === newCentre.toLowerCase(),
                         );
-                        if (matched?.cluster && !editCluster) {
-                          setEditCluster(matched.cluster);
+                        if (matched?.cluster && !addCluster) {
+                          setAddCluster(matched.cluster);
                         }
-                        if (matched?.zone && !editZone) {
-                          setEditZone(matched.zone);
+                        if (matched?.zone && !addZone) {
+                          setAddZone(matched.zone);
                         }
                       }
                     }}
@@ -1700,11 +1639,11 @@ export default function CoordinatorPage() {
                     emptyMessage={
                       isLoadingCentres
                         ? "Loading centres..."
-                        : editCluster
-                        ? `No centres found in ${editCluster}`
-                        : editZone
-                        ? `No centres found in ${editZone}`
-                        : "No centres found."
+                        : addCluster
+                          ? `No centres found in ${addCluster}`
+                          : addZone
+                            ? `No centres found in ${addZone}`
+                            : "No centres found."
                     }
                     width="w-full"
                     className="h-9 text-xs bg-white text-slate-800 font-normal border-slate-200 hover:bg-slate-50"
@@ -1713,58 +1652,57 @@ export default function CoordinatorPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="grid gap-1.5">
-                    <Label htmlFor="edit-email">Email</Label>
+                    <Label htmlFor="add-email">Email</Label>
                     <Input
-                      id="edit-email"
+                      id="add-email"
                       name="email"
                       type="email"
-                      defaultValue={selectedAOM.email}
+                      placeholder="aom.delhi@lighthouse.com"
                     />
                   </div>
 
                   <div className="grid gap-1.5">
-                    <Label htmlFor="edit-mobileNo">Mobile No</Label>
+                    <Label htmlFor="add-mobileNo">Mobile No</Label>
                     <Input
-                      id="edit-mobileNo"
+                      id="add-mobileNo"
                       name="mobileNo"
                       type="tel"
-                      defaultValue={
-                        selectedAOM.mobileNo || selectedAOM.phone || ""
-                      }
+                      placeholder="10-digit number"
+                      pattern="[0-9]{10}"
                     />
                   </div>
                 </div>
 
                 <div className="grid gap-1.5">
-                  <Label htmlFor="edit-username">Username *</Label>
+                  <Label htmlFor="add-username">Username *</Label>
                   <Input
-                    id="edit-username"
+                    id="add-username"
                     name="username"
-                    defaultValue={selectedAOM.username}
+                    placeholder="e.g. aom_delhi"
                     required
                   />
                 </div>
 
                 <div className="grid gap-1.5">
-                  <Label htmlFor="edit-password">Password</Label>
+                  <Label htmlFor="add-password">Password *</Label>
                   <div className="relative">
                     <Input
-                      id="edit-password"
+                      id="add-password"
                       name="password"
-                      type={showEditPassword ? "text" : "password"}
-                      defaultValue={selectedAOM.password}
+                      type={showAddPassword ? "text" : "password"}
+                      placeholder="Enter password"
                       className="pr-10"
                       required
                     />
                     <button
                       type="button"
                       aria-label={
-                        showEditPassword ? "Hide password" : "Show password"
+                        showAddPassword ? "Hide password" : "Show password"
                       }
-                      onClick={() => setShowEditPassword(!showEditPassword)}
+                      onClick={() => setShowAddPassword(!showAddPassword)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus-visible:outline-none"
                     >
-                      {showEditPassword ? (
+                      {showAddPassword ? (
                         <EyeOff className="h-4 w-4" aria-hidden="true" />
                       ) : (
                         <Eye className="h-4 w-4" aria-hidden="true" />
@@ -1783,15 +1721,245 @@ export default function CoordinatorPage() {
                 <Button
                   type="submit"
                   className="bg-blue-600 hover:bg-blue-700 text-white"
-                  disabled={updateMutation.isPending}
+                  disabled={createMutation.isPending}
                 >
-                  {updateMutation.isPending ? "Saving..." : "Save Changes"}
+                  {createMutation.isPending ? "Saving..." : "Add AOM"}
                 </Button>
               </DialogFooter>
             </form>
-          )}
-        </DialogContent>
-      </Dialog>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Edit Dialog */}
+      {isCentral && (
+        <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+          <DialogContent className="sm:max-w-[520px] max-h-[90vh] overflow-y-auto">
+            {selectedAOM && (
+              <form onSubmit={handleEditSubmit} className="space-y-4">
+                <DialogHeader>
+                  <DialogTitle>Edit Academic Operations Manager</DialogTitle>
+                </DialogHeader>
+
+                <div className="grid gap-3">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="edit-name">
+                      Academic Operations Manager Name *
+                    </Label>
+                    <Input
+                      id="edit-name"
+                      name="name"
+                      defaultValue={selectedAOM.name}
+                      required
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="edit-zone">Zone *</Label>
+                      <input type="hidden" name="zone" value={editZone} />
+                      <Combobox
+                        items={editZoneItems}
+                        value={editZone}
+                        onValueChange={(val) => {
+                          const newZone = val || "";
+                          setEditZone(newZone);
+                          if (
+                            editCluster &&
+                            !allUniqueClusters.some(
+                              (c) =>
+                                c.name.toLowerCase() ===
+                                  editCluster.toLowerCase() &&
+                                (!c.zone ||
+                                  c.zone.toLowerCase() ===
+                                    newZone.toLowerCase()),
+                            )
+                          ) {
+                            setEditCluster("");
+                          }
+                        }}
+                        onOpenChange={(isOpen) => {
+                          if (isOpen) fetchZonesOnDemand();
+                        }}
+                        placeholder={
+                          isLoadingZones ? "Loading zones..." : "Select Zone"
+                        }
+                        searchPlaceholder="Search zone..."
+                        emptyMessage={
+                          isLoadingZones
+                            ? "Loading zones..."
+                            : "No zones found."
+                        }
+                        width="w-full"
+                        className="h-9 text-xs bg-white text-slate-800 font-normal border-slate-200 hover:bg-slate-50"
+                      />
+                    </div>
+
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="edit-cluster">Cluster *</Label>
+                      <input type="hidden" name="cluster" value={editCluster} />
+                      <Combobox
+                        items={editClusterItems}
+                        value={editCluster}
+                        onValueChange={(val) => {
+                          const newCluster = val || "";
+                          setEditCluster(newCluster);
+                          const matched = allUniqueClusters.find(
+                            (c) =>
+                              c.name.toLowerCase() === newCluster.toLowerCase(),
+                          );
+                          if (matched?.zone && !editZone) {
+                            setEditZone(matched.zone);
+                          }
+                        }}
+                        onOpenChange={(isOpen) => {
+                          if (isOpen) fetchClustersOnDemand();
+                        }}
+                        placeholder={
+                          isLoadingClusters
+                            ? "Loading clusters..."
+                            : "Select Cluster"
+                        }
+                        searchPlaceholder="Search cluster..."
+                        emptyMessage={
+                          isLoadingClusters
+                            ? "Loading clusters..."
+                            : editZone
+                              ? `No clusters found in ${editZone}`
+                              : "No clusters found."
+                        }
+                        width="w-full"
+                        className="h-9 text-xs bg-white text-slate-800 font-normal border-slate-200 hover:bg-slate-50"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="edit-centres">Assigned Centre</Label>
+                    <input type="hidden" name="centres" value={editCentre} />
+                    <Combobox
+                      items={editCentreItems}
+                      value={editCentre}
+                      onValueChange={(val) => {
+                        const newCentre = val || "";
+                        setEditCentre(newCentre);
+                        if (newCentre) {
+                          const matched = allUniqueCentres.find(
+                            (c) =>
+                              c.name.toLowerCase() === newCentre.toLowerCase(),
+                          );
+                          if (matched?.cluster && !editCluster) {
+                            setEditCluster(matched.cluster);
+                          }
+                          if (matched?.zone && !editZone) {
+                            setEditZone(matched.zone);
+                          }
+                        }
+                      }}
+                      onOpenChange={(isOpen) => {
+                        if (isOpen) fetchCentresOnDemand();
+                      }}
+                      placeholder={
+                        isLoadingCentres
+                          ? "Loading centres..."
+                          : "Select Centre / School"
+                      }
+                      searchPlaceholder="Search centre or code..."
+                      emptyMessage={
+                        isLoadingCentres
+                          ? "Loading centres..."
+                          : editCluster
+                            ? `No centres found in ${editCluster}`
+                            : editZone
+                              ? `No centres found in ${editZone}`
+                              : "No centres found."
+                      }
+                      width="w-full"
+                      className="h-9 text-xs bg-white text-slate-800 font-normal border-slate-200 hover:bg-slate-50"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="edit-email">Email</Label>
+                      <Input
+                        id="edit-email"
+                        name="email"
+                        type="email"
+                        defaultValue={selectedAOM.email}
+                      />
+                    </div>
+
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="edit-mobileNo">Mobile No</Label>
+                      <Input
+                        id="edit-mobileNo"
+                        name="mobileNo"
+                        type="tel"
+                        defaultValue={
+                          selectedAOM.mobileNo || selectedAOM.phone || ""
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="edit-username">Username *</Label>
+                    <Input
+                      id="edit-username"
+                      name="username"
+                      defaultValue={selectedAOM.username}
+                      required
+                    />
+                  </div>
+
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="edit-password">Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="edit-password"
+                        name="password"
+                        type={showEditPassword ? "text" : "password"}
+                        defaultValue={selectedAOM.password}
+                        className="pr-10"
+                        required
+                      />
+                      <button
+                        type="button"
+                        aria-label={
+                          showEditPassword ? "Hide password" : "Show password"
+                        }
+                        onClick={() => setShowEditPassword(!showEditPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus-visible:outline-none"
+                      >
+                        {showEditPassword ? (
+                          <EyeOff className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <DialogFooter className="pt-2">
+                  <DialogClose asChild>
+                    <Button type="button" variant="outline">
+                      Cancel
+                    </Button>
+                  </DialogClose>
+                  <Button
+                    type="submit"
+                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                    disabled={updateMutation.isPending}
+                  >
+                    {updateMutation.isPending ? "Saving..." : "Save Changes"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            )}
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

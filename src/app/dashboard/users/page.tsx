@@ -14,22 +14,22 @@ import { toast } from "sonner";
 // Lazy load tab components for optimal bundle performance
 const SchoolMaster = dynamic(
   () => import("@/app/dashboard/users/school-master/page"),
-  { ssr: false }
+  { ssr: false },
 );
 
 const BranchMaster = dynamic(
   () => import("@/app/dashboard/users/branch-master/page"),
-  { ssr: false }
+  { ssr: false },
 );
 
 const UserAccessPage = dynamic(
   () => import("@/app/dashboard/users/user-access/page"),
-  { ssr: false }
+  { ssr: false },
 );
 
 const CoordinatorPage = dynamic(
   () => import("@/app/dashboard/users/coordinator/page"),
-  { ssr: false }
+  { ssr: false },
 );
 
 type TabKey = "national-head" | "bm" | "rso" | "aom";
@@ -86,15 +86,6 @@ function UsersManagementTabs() {
     user?.role === "branch" ||
     user?.role === "BM";
 
-  useEffect(() => {
-    if (isNationalHead) {
-      toast.error(
-        "Access Denied: Role National Head cannot manage user accounts.",
-      );
-      router.replace("/dashboard/incident");
-    }
-  }, [isNationalHead, router]);
-
   // Build available tabs based on 5-tier role hierarchy
   const availableTabs: TabItem[] = useMemo(() => {
     const tabs: TabItem[] = [];
@@ -109,18 +100,8 @@ function UsersManagementTabs() {
       });
     }
 
-    // 2. Business Manager (BM) - Central and RSO
-    if (isSuperAdmin || isRSO) {
-      tabs.push({
-        id: "bm",
-        label: "Business Manager (BM)",
-        shortLabel: "Business Manager",
-        icon: Building2,
-      });
-    }
-
-    // 3. Regional Safety Officer (RSO) - Central only
-    if (isSuperAdmin) {
+    // 2. Regional Safety Officer (RSO) - Central (full) and National Head (view-only)
+    if (isSuperAdmin || isNationalHead) {
       tabs.push({
         id: "rso",
         label: "Regional Safety Officer (RSO)",
@@ -129,18 +110,28 @@ function UsersManagementTabs() {
       });
     }
 
-    // 4. Area Operations Manager (AOM) - Central, RSO, and BM
-    if (isSuperAdmin || isRSO || isBM) {
+    // 3. Business Manager (BM) - Central, National Head (view-only), and RSO
+    if (isSuperAdmin || isNationalHead || isRSO) {
+      tabs.push({
+        id: "bm",
+        label: "Business Manager (BM)",
+        shortLabel: "Business Manager",
+        icon: Building2,
+      });
+    }
+
+    // 4. Academic Operations Manager (AOM) - Central, National Head (view-only), RSO, and BM
+    if (isSuperAdmin || isNationalHead || isRSO || isBM) {
       tabs.push({
         id: "aom",
-        label: "Area Operations Manager (AOM)",
+        label: "Academic Operations Manager (AOM)",
         shortLabel: "Area Operations",
         icon: UserCheck,
       });
     }
 
     return tabs;
-  }, [isSuperAdmin, isRSO, isBM]);
+  }, [isSuperAdmin, isNationalHead, isRSO, isBM]);
 
   const paramTab = searchParams.get("tab") as TabKey | null;
 
@@ -153,7 +144,7 @@ function UsersManagementTabs() {
 
   // Track visited tabs to keep them alive in DOM (fast instant switching without unmounting)
   const [visitedTabs, setVisitedTabs] = useState<Set<TabKey>>(
-    () => new Set([activeTab])
+    () => new Set([activeTab]),
   );
 
   useEffect(() => {
@@ -306,18 +297,17 @@ function UsersManagementTabs() {
             <SchoolMaster />
           </div>
         )}
-        {(isSuperAdmin || isNationalHead || isRSO) &&
-          visitedTabs.has("bm") && (
-            <div
-              className={
-                activeTab === "bm"
-                  ? "block animate-in fade-in-50 duration-150"
-                  : "hidden"
-              }
-            >
-              <BranchMaster />
-            </div>
-          )}
+        {(isSuperAdmin || isNationalHead || isRSO) && visitedTabs.has("bm") && (
+          <div
+            className={
+              activeTab === "bm"
+                ? "block animate-in fade-in-50 duration-150"
+                : "hidden"
+            }
+          >
+            <BranchMaster />
+          </div>
+        )}
         {(isSuperAdmin || isNationalHead) && visitedTabs.has("rso") && (
           <div
             className={

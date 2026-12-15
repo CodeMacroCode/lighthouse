@@ -163,7 +163,7 @@ export default function LeaveRequestMaster() {
     },
     {
       id: "parentName",
-      header: "Area Operations Manager Name",
+      header: "Academic Operations Manager Name",
       accessorFn: (row) => row.parentId?.parentName ?? "",
     },
     {
@@ -182,7 +182,7 @@ export default function LeaveRequestMaster() {
               <TooltipTrigger asChild>
                 <span
                   className={`px-2 py-1 rounded-full text-xs font-medium cursor-pointer ${getLeaveTypeColor(
-                    row.original.reason ?? ""
+                    row.original.reason ?? "",
                   )}`}
                 >
                   {preview}
@@ -254,12 +254,12 @@ export default function LeaveRequestMaster() {
         return (
           <span
             className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(
-              row.original.status ?? ""
+              row.original.status ?? "",
             )}`}
           >
             {row.original.status
               ? row.original.status.charAt(0).toUpperCase() +
-              row.original.status.slice(1).toLowerCase()
+                row.original.status.slice(1).toLowerCase()
               : ""}
           </span>
         );

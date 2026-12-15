@@ -23,6 +23,14 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Combobox } from "@/components/ui/combobox";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   getCoreRowModel,
   useReactTable,
@@ -45,13 +53,12 @@ import Cookies from "js-cookie";
 import { toast } from "sonner";
 import { BranchNotificationCell } from "@/components/branch-master/BranchNotificationCell";
 import authAxios from "@/lib/authAxios";
-import { BranchImportModal } from "@/components/branch-import/BranchImportModal";
-import { excelFileUploadForBranch } from "@/services/fileUploadService";
+import { BulkImportBMModal } from "@/components/users/BulkImportBMModal";
 import { loginUser } from "@/services/userService";
 import { useAuthStore } from "@/store/authStore";
 import { useAccessStore } from "@/store/accessStore";
 import { useRouter } from "next/navigation";
-import { LogIn, Eye, EyeOff, AlertCircle, Loader2 } from "lucide-react";
+import { LogIn, Eye, EyeOff, AlertCircle, Loader2, X } from "lucide-react";
 import {
   Tooltip,
   TooltipTrigger,
@@ -209,7 +216,7 @@ const BranchEditDialog = ({
   availableZones?: ZoneItem[];
   availableClusters?: { _id?: string; name: string; code?: string; zone?: string }[];
   onFetchZones?: () => void;
-  onFetchClusters?: () => void;
+  onFetchClusters?: (zone?: string, force?: boolean) => void;
   isLoadingZones?: boolean;
   isLoadingClusters?: boolean;
 }) => {
@@ -227,10 +234,9 @@ const BranchEditDialog = ({
 
   const filteredClustersForEdit = useMemo(() => {
     if (formData.zone) {
-      const matched = availableClusters.filter(
+      return availableClusters.filter(
         (c) => c.zone?.toLowerCase() === formData.zone.toLowerCase(),
       );
-      if (matched.length > 0) return matched;
     }
     return availableClusters;
   }, [availableClusters, formData.zone]);
@@ -254,25 +260,37 @@ const BranchEditDialog = ({
       value: c.name,
       label: `${c.name} ${c.code ? `(${c.code})` : ""}`.trim(),
     }));
-    if (
-      formData.cluster &&
-      !list.some(
-        (i) => i.value.toLowerCase() === formData.cluster.toLowerCase(),
-      )
-    ) {
-      list.unshift({ value: formData.cluster, label: formData.cluster });
-    }
+    const currentClusters: string[] = Array.isArray(formData.clusters)
+      ? formData.clusters
+      : formData.cluster
+        ? [formData.cluster]
+        : [];
+    currentClusters.forEach((cl) => {
+      if (cl && !list.some((i) => i.value.toLowerCase() === cl.toLowerCase())) {
+        list.unshift({ value: cl, label: cl });
+      }
+    });
     return list;
-  }, [filteredClustersForEdit, formData.cluster]);
+  }, [filteredClustersForEdit, formData.clusters, formData.cluster]);
 
   useEffect(() => {
     if (updatebranchMutation?.isError) {
       updatebranchMutation.reset();
     }
     if (data) {
+      const initialClusters =
+        Array.isArray(data.clusters) && data.clusters.length > 0
+          ? data.clusters
+          : data.cluster && data.cluster !== "N/A"
+            ? String(data.cluster)
+                .split(",")
+                .map((c: string) => c.trim())
+                .filter(Boolean)
+            : [];
       setFormData({
         name: data.name || data.branchName || "",
-        cluster: data.cluster || "",
+        cluster: initialClusters[0] || "",
+        clusters: initialClusters,
         zone: data.zone || "",
         email: data.email || "",
         mobileNo: data.mobileNo || data.phone || "",
@@ -283,8 +301,17 @@ const BranchEditDialog = ({
   }, [data]);
 
   const handleSave = () => {
+    const clustersArr: string[] = Array.isArray(formData.clusters)
+      ? formData.clusters.filter((c: string) => c.trim() !== "")
+      : [];
+    if (clustersArr.length === 0) {
+      toast.error("Please select at least one Cluster");
+      return;
+    }
     const updatedData = {
       ...formData,
+      clusters: clustersArr,
+      cluster: clustersArr[0],
       centres: data?.centres || [],
     };
     onSave(updatedData);
@@ -324,7 +351,13 @@ const BranchEditDialog = ({
               <Combobox
                 items={zoneItems}
                 value={formData.zone || ""}
-                onValueChange={(val) => handleFieldChange("zone", val || "")}
+                onValueChange={(val) => {
+                  const newZone = val || "";
+                  handleFieldChange("zone", newZone);
+                  if (onFetchClusters) {
+                    onFetchClusters(newZone || undefined, true);
+                  }
+                }}
                 onOpenChange={(isOpen) => {
                   if (isOpen && onFetchZones) onFetchZones();
                 }}
@@ -336,27 +369,38 @@ const BranchEditDialog = ({
               />
             </div>
 
-            {/* Cluster */}
+            {/* Clusters (Multi-select) */}
             <div className="grid gap-2">
-              <Label htmlFor="edit-cluster">Cluster *</Label>
+              <Label htmlFor="edit-cluster">Clusters *</Label>
               <Combobox
+                multiple
                 items={clusterItems}
-                value={formData.cluster || ""}
-                onValueChange={(val) => {
-                  const newCluster = val || "";
-                  handleFieldChange("cluster", newCluster);
-                  const matched = availableClusters.find(
-                    (c) => c.name.toLowerCase() === newCluster.toLowerCase(),
-                  );
-                  if (matched?.zone && !formData.zone) {
-                    handleFieldChange("zone", matched.zone);
+                selectedValues={Array.isArray(formData.clusters) ? formData.clusters : []}
+                onSelectedValuesChange={(vals) => {
+                  if (updatebranchMutation?.isError) {
+                    updatebranchMutation.reset();
+                  }
+                  setFormData((prev: any) => ({
+                    ...prev,
+                    clusters: vals,
+                    cluster: vals[0] || "",
+                  }));
+                  if (vals.length > 0 && !formData.zone) {
+                    const matched = availableClusters.find(
+                      (c) => c.name.toLowerCase() === vals[0].toLowerCase(),
+                    );
+                    if (matched?.zone) {
+                      handleFieldChange("zone", matched.zone);
+                    }
                   }
                 }}
                 onOpenChange={(isOpen) => {
-                  if (isOpen && onFetchClusters) onFetchClusters();
+                  if (isOpen && onFetchClusters) {
+                    onFetchClusters(formData.zone || undefined, true);
+                  }
                 }}
                 placeholder={
-                  isLoadingClusters ? "Loading clusters..." : "Select Cluster"
+                  isLoadingClusters ? "Loading clusters..." : "Select Clusters"
                 }
                 searchPlaceholder="Search cluster..."
                 emptyMessage={
@@ -365,7 +409,7 @@ const BranchEditDialog = ({
                     : "No clusters available."
                 }
                 width="w-full"
-                className="h-9 text-xs bg-white text-slate-800 font-normal border-slate-200 hover:bg-slate-50"
+                className="min-h-9 h-auto text-xs bg-white text-slate-800 font-normal border-slate-200 hover:bg-slate-50"
               />
             </div>
 
@@ -484,20 +528,31 @@ export default function BranchMaster() {
   const [currentProtectedField, setCurrentProtectedField] = useState<
     string | null
   >(null);
-  const [isImporting, setIsImporting] = useState(false);
   const [loginAsLoading, setLoginAsLoading] = useState<string | null>(null);
   const [availableZones, setAvailableZones] = useState<ZoneItem[]>([]);
   const [availableClusters, setAvailableClusters] = useState<ClusterItem[]>([]);
   const [addSelectedZone, setAddSelectedZone] = useState("");
-  const [addSelectedCluster, setAddSelectedCluster] = useState("");
+  const [isAddZoneAutoSet, setIsAddZoneAutoSet] = useState(false);
+  const [addSelectedClusters, setAddSelectedClusters] = useState<string[]>([]);
   const [isLoadingZones, setIsLoadingZones] = useState(false);
   const [isLoadingClusters, setIsLoadingClusters] = useState(false);
+  const [selectedZoneFilter, setSelectedZoneFilter] = useState<string>("all");
+  const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>("all");
+  const [overlapConflict, setOverlapConflict] = useState<{
+    mode: "create" | "edit";
+    message: string;
+    overlappingClusters: string[];
+    conflictingBMs: Array<{ id?: string; _id?: string; name?: string; username?: string }>;
+    payload: any;
+    branchId?: string;
+  } | null>(null);
+  const [isConfirmingOverlap, setIsConfirmingOverlap] = useState(false);
   const zonesLoadedRef = useRef(false);
   const clustersLoadedRef = useRef(false);
 
   // Lazy-load zones only when the user interacts with / clicks the Zone dropdown
-  const fetchZonesOnDemand = useCallback(async () => {
-    if (zonesLoadedRef.current || isLoadingZones) return;
+  const fetchZonesOnDemand = useCallback(async (force = false) => {
+    if ((!force && zonesLoadedRef.current) || isLoadingZones) return;
     setIsLoadingZones(true);
     try {
       const res = await zoneService.getZones({ isActive: true });
@@ -512,22 +567,28 @@ export default function BranchMaster() {
     }
   }, [isLoadingZones]);
 
-  // Lazy-load clusters only when the user interacts with / clicks the Cluster dropdown
-  const fetchClustersOnDemand = useCallback(async () => {
-    if (clustersLoadedRef.current || isLoadingClusters) return;
-    setIsLoadingClusters(true);
-    try {
-      const cRes = await clusterService.getClusters({ isActive: true });
-      if (cRes?.data && Array.isArray(cRes.data)) {
-        setAvailableClusters(cRes.data);
-        clustersLoadedRef.current = true;
+  // Lazy-load clusters (optionally scoped by zone: GET /api/clusters?isActive=true&zone=...)
+  const fetchClustersOnDemand = useCallback(
+    async (zone?: string, force = false) => {
+      if ((!force && clustersLoadedRef.current) || isLoadingClusters) return;
+      setIsLoadingClusters(true);
+      try {
+        const cRes = await clusterService.getClusters({
+          isActive: true,
+          ...(zone ? { zone } : {}),
+        });
+        if (cRes?.data && Array.isArray(cRes.data)) {
+          setAvailableClusters(cRes.data);
+          clustersLoadedRef.current = true;
+        }
+      } catch (err) {
+        console.warn("Could not load clusters for BM:", err);
+      } finally {
+        setIsLoadingClusters(false);
       }
-    } catch (err) {
-      console.warn("Could not load clusters for BM:", err);
-    } finally {
-      setIsLoadingClusters(false);
-    }
-  }, [isLoadingClusters]);
+    },
+    [isLoadingClusters],
+  );
 
   // Handle "Login As" - superAdmin logs in as a branch user
   const handleLoginAs = async (
@@ -703,36 +764,51 @@ export default function BranchMaster() {
     isError,
     error,
   } = useQuery<any[]>({
-    queryKey: ["branches"],
+    queryKey: ["branches", selectedZoneFilter, selectedStatusFilter],
     queryFn: async () => {
       try {
-        const uRes: any = await userService.getUsers({ role: "BM" });
+        const params: any = { role: "BM" };
+        if (selectedZoneFilter !== "all") params.zone = selectedZoneFilter;
+        if (selectedStatusFilter !== "all") params.status = selectedStatusFilter;
+        const uRes: any = await userService.getUsers(params);
         const list =
           uRes?.data || uRes?.users || (Array.isArray(uRes) ? uRes : []);
         if (Array.isArray(list)) {
-          return list.map((u: any) => ({
-            ...u,
-            _id: u._id || u.id,
-            name: u.name || u.branchName || u.username,
-            branchName: u.name || u.branchName || u.username,
-            safetyHeadName: u.name || u.safetyHeadName || "N/A",
-            cluster: u.cluster || u.branchName || "N/A",
-            zone:
-              u.zone ||
-              (typeof u.schoolId === "object"
-                ? u.schoolId?.schoolName
-                : u.schoolId) ||
-              "N/A",
-            centres: Array.isArray(u.centres) ? u.centres : [],
-            email: u.email || "N/A",
-            username: u.username || "N/A",
-            password: u.password || "N/A",
-            mobileNo: u.mobileNo || u.phone || "N/A",
-            isActive:
-              u.isActive !== undefined ? u.isActive : (u.Active ?? true),
-            Active: u.isActive !== undefined ? u.isActive : (u.Active ?? true),
-            createdAt: u.createdAt || "",
-          }));
+          return list.map((u: any) => {
+            const normalizedClusters =
+              Array.isArray(u.clusters) && u.clusters.length > 0
+                ? u.clusters
+                : u.cluster
+                  ? [u.cluster]
+                  : [];
+            return {
+              ...u,
+              _id: u._id || u.id,
+              name: u.name || u.branchName || u.username,
+              branchName: u.name || u.branchName || u.username,
+              safetyHeadName: u.name || u.safetyHeadName || "N/A",
+              clusters: normalizedClusters,
+              cluster:
+                normalizedClusters.length > 0
+                  ? normalizedClusters.join(", ")
+                  : u.branchName || "N/A",
+              zone:
+                u.zone ||
+                (typeof u.schoolId === "object"
+                  ? u.schoolId?.schoolName
+                  : u.schoolId) ||
+                "N/A",
+              centres: Array.isArray(u.centres) ? u.centres : [],
+              email: u.email || "N/A",
+              username: u.username || "N/A",
+              password: u.password || "N/A",
+              mobileNo: u.mobileNo || u.phone || "N/A",
+              isActive:
+                u.isActive !== undefined ? u.isActive : (u.Active ?? true),
+              Active: u.isActive !== undefined ? u.isActive : (u.Active ?? true),
+              createdAt: u.createdAt || "",
+            };
+          });
         }
       } catch (e) {
         console.error("Failed to fetch BM users:", e);
@@ -841,28 +917,37 @@ export default function BranchMaster() {
     });
     if (branches && Array.isArray(branches)) {
       branches.forEach((b) => {
-        const cName = b.cluster;
-        if (cName && cName !== "N/A" && !map.has(cName.toLowerCase())) {
-          map.set(cName.toLowerCase(), {
-            _id: b._id || cName,
-            name: cName,
-            zone: b.zone && b.zone !== "N/A" ? b.zone : undefined,
-          });
-        }
+        const branchClusters: string[] =
+          Array.isArray(b.clusters) && b.clusters.length > 0
+            ? b.clusters
+            : b.cluster && b.cluster !== "N/A"
+              ? String(b.cluster)
+                  .split(",")
+                  .map((c: string) => c.trim())
+                  .filter(Boolean)
+              : [];
+        branchClusters.forEach((cName) => {
+          if (cName && cName !== "N/A" && !map.has(cName.toLowerCase())) {
+            map.set(cName.toLowerCase(), {
+              _id: `${b._id || "b"}-${cName}`,
+              name: cName,
+              zone: b.zone && b.zone !== "N/A" ? b.zone : undefined,
+            });
+          }
+        });
       });
     }
     return Array.from(map.values());
   }, [availableClusters, branches]);
 
   const filteredClustersForAdd = useMemo(() => {
-    if (addSelectedZone) {
-      const matched = allUniqueClusters.filter(
+    if (addSelectedZone && !isAddZoneAutoSet) {
+      return allUniqueClusters.filter(
         (c) => c.zone?.toLowerCase() === addSelectedZone.toLowerCase(),
       );
-      if (matched.length > 0) return matched;
     }
     return allUniqueClusters;
-  }, [allUniqueClusters, addSelectedZone]);
+  }, [allUniqueClusters, addSelectedZone, isAddZoneAutoSet]);
 
   const addZoneItems = useMemo(() => {
     const list = availableZones.map((z) => ({
@@ -883,16 +968,16 @@ export default function BranchMaster() {
       value: c.name,
       label: `${c.name} ${c.code ? `(${c.code})` : ""}`.trim(),
     }));
-    if (
-      addSelectedCluster &&
-      !list.some(
-        (i) => i.value.toLowerCase() === addSelectedCluster.toLowerCase(),
-      )
-    ) {
-      list.unshift({ value: addSelectedCluster, label: addSelectedCluster });
-    }
+    addSelectedClusters.forEach((cl) => {
+      if (
+        cl &&
+        !list.some((i) => i.value.toLowerCase() === cl.toLowerCase())
+      ) {
+        list.unshift({ value: cl, label: cl });
+      }
+    });
     return list;
-  }, [filteredClustersForAdd, addSelectedCluster]);
+  }, [filteredClustersForAdd, addSelectedClusters]);
 
   // Columns for export
   const columnsForExport = [
@@ -927,24 +1012,16 @@ export default function BranchMaster() {
     });
   };
 
-  const handleImport = async (file: File, cxoId?: string) => {
-    setIsImporting(true);
-    try {
-      await excelFileUploadForBranch(file, cxoId);
-      toast.success("Branches imported successfully");
-      await queryClient.invalidateQueries({ queryKey: ["branches"] });
-    } catch (error) {
-      console.error("Import failed:", error);
-      toast.error("Failed to import branches");
-    } finally {
-      setIsImporting(false);
-    }
-  };
-
   // Mutation to add a new branch
   const addbranchMutation = useMutation({
     mutationFn: async (newbranch: any) => {
       try {
+        const clustersArr =
+          Array.isArray(newbranch.clusters) && newbranch.clusters.length > 0
+            ? newbranch.clusters
+            : newbranch.cluster
+              ? [newbranch.cluster]
+              : [];
         const res = await userService.createUser({
           name: newbranch.name || newbranch.branchName,
           username: newbranch.username,
@@ -953,7 +1030,8 @@ export default function BranchMaster() {
           phone: newbranch.mobileNo,
           role: "BM",
           zone: newbranch.zone,
-          cluster: newbranch.cluster,
+          cluster: clustersArr[0] || newbranch.cluster,
+          clusters: clustersArr,
           centres: newbranch.centres || [],
           ...newbranch,
         });
@@ -975,10 +1053,34 @@ export default function BranchMaster() {
       queryClient.invalidateQueries({ queryKey: ["branches"] });
       setAddDialogOpen(false);
       setAddSelectedZone("");
-      setAddSelectedCluster("");
+      setIsAddZoneAutoSet(false);
+      setAddSelectedClusters([]);
       toast.success("Business Manager added successfully.");
     },
-    onError: (err: any) => {
+    onError: (err: any, variables: any) => {
+      const data = err?.response?.data;
+      if (
+        err?.response?.status === 409 &&
+        data?.requiresConfirmation === true &&
+        data?.conflictType === "CLUSTER_HAS_EXISTING_BM"
+      ) {
+        setOverlapConflict({
+          mode: "create",
+          message:
+            data.message ||
+            "One or more selected clusters already have an assigned BM. Do you also want to assign this BM to the same cluster(s)?",
+          overlappingClusters: Array.isArray(data.overlappingClusters)
+            ? data.overlappingClusters
+            : [],
+          conflictingBMs: Array.isArray(data.conflictingBMs)
+            ? data.conflictingBMs
+            : data.conflictingBM
+              ? [data.conflictingBM]
+              : [],
+          payload: variables,
+        });
+        return;
+      }
       const msg = getProperErrorMessage(
         err,
         "Failed to add Business Manager",
@@ -1008,7 +1110,31 @@ export default function BranchMaster() {
       setIsVerified(false);
       toast.success("Business Manager updated successfully.");
     },
-    onError: (err: any) => {
+    onError: (err: any, variables: { branchId: string; data: any }) => {
+      const data = err?.response?.data;
+      if (
+        err?.response?.status === 409 &&
+        data?.requiresConfirmation === true &&
+        data?.conflictType === "CLUSTER_HAS_EXISTING_BM"
+      ) {
+        setOverlapConflict({
+          mode: "edit",
+          message:
+            data.message ||
+            "One or more selected clusters already have an assigned BM. Do you also want to assign this BM to the same cluster(s)?",
+          overlappingClusters: Array.isArray(data.overlappingClusters)
+            ? data.overlappingClusters
+            : [],
+          conflictingBMs: Array.isArray(data.conflictingBMs)
+            ? data.conflictingBMs
+            : data.conflictingBM
+              ? [data.conflictingBM]
+              : [],
+          payload: variables.data,
+          branchId: variables.branchId,
+        });
+        return;
+      }
       const msg = getProperErrorMessage(
         err,
         "Failed to update Business Manager",
@@ -1108,10 +1234,8 @@ export default function BranchMaster() {
 
     const data = {
       name: (form.elements.namedItem("name") as HTMLInputElement)?.value || "",
-      cluster:
-        (form.elements.namedItem("cluster") as HTMLInputElement)?.value ||
-        addSelectedCluster ||
-        "",
+      cluster: addSelectedClusters[0] || "",
+      clusters: addSelectedClusters,
       zone:
         (form.elements.namedItem("zone") as HTMLInputElement)?.value ||
         addSelectedZone ||
@@ -1132,8 +1256,8 @@ export default function BranchMaster() {
       toast.error("Please select a Zone");
       return;
     }
-    if (!data.cluster) {
-      toast.error("Please select a Cluster");
+    if (addSelectedClusters.length === 0) {
+      toast.error("Please select at least one Cluster");
       return;
     }
 
@@ -1141,7 +1265,7 @@ export default function BranchMaster() {
       await addbranchMutation.mutateAsync(data);
       form.reset();
       setAddSelectedZone("");
-      setAddSelectedCluster("");
+      setAddSelectedClusters([]);
     } catch {
       // Error is handled in mutation's onError
     }
@@ -1195,11 +1319,37 @@ export default function BranchMaster() {
       {
         header: "Cluster",
         accessorFn: (row: any) => ({
-          type: "text",
-          value: row.cluster || "N/A",
-          render: () => row.cluster || "N/A",
+          type: "custom",
+          render: () => {
+            const rowClusters: string[] =
+              Array.isArray(row.clusters) && row.clusters.length > 0
+                ? row.clusters
+                : row.cluster && row.cluster !== "N/A"
+                  ? String(row.cluster)
+                      .split(",")
+                      .map((c: string) => c.trim())
+                      .filter(Boolean)
+                  : [];
+            return (
+              <div className="flex flex-wrap gap-1">
+                {rowClusters.length > 0 ? (
+                  rowClusters.map((c) => (
+                    <Badge
+                      key={c}
+                      variant="secondary"
+                      className="text-xs font-medium px-2 py-0.5 bg-slate-100 text-slate-800 border border-slate-200"
+                    >
+                      {c}
+                    </Badge>
+                  ))
+                ) : (
+                  <span className="text-slate-500">N/A</span>
+                )}
+              </div>
+            );
+          },
         }),
-        meta: { flex: 1, minWidth: 150, maxWidth: 220 },
+        meta: { flex: 1.2, minWidth: 180, maxWidth: 280 },
         enableHiding: true,
       },
       {
@@ -1364,8 +1514,8 @@ export default function BranchMaster() {
     <main className="p-4 sm:p-6 flex flex-col space-y-4 animate-in fade-in duration-300">
       <ResponseLoader isLoading={isLoading} />
 
-      <header className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-        <section className="flex flex-wrap items-center gap-2 sm:gap-3">
+      <header className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+        <section className="flex flex-wrap items-center gap-2">
           <SearchComponent
             data={filterResults as any}
             displayKey={[
@@ -1379,32 +1529,87 @@ export default function BranchMaster() {
               "branchName",
             ]}
             onResults={handleSearchResults as any}
-            className="w-full sm:w-[220px] md:w-[250px]"
+            className="w-full sm:w-[190px] lg:w-[210px]"
           />
           <ColumnVisibilitySelector
             columns={table.getAllColumns()}
             buttonVariant="outline"
             buttonSize="default"
           />
+          <Select
+            value={selectedZoneFilter}
+            onValueChange={(val) => setSelectedZoneFilter(val)}
+            onOpenChange={(open) => {
+              if (open) fetchZonesOnDemand(true);
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-[140px] bg-white h-9">
+              <SelectValue placeholder="All Zones" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Zones</SelectItem>
+              {isLoadingZones ? (
+                <div className="flex items-center justify-center gap-2 py-3 text-xs text-slate-500">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Loading Zones...
+                </div>
+              ) : (
+                availableZones.map((z) => (
+                  <SelectItem key={z._id || z.name} value={z.name}>
+                    {z.name} {z.code ? `(${z.code})` : ""}
+                  </SelectItem>
+                ))
+              )}
+            </SelectContent>
+          </Select>
+          <Select
+            value={selectedStatusFilter}
+            onValueChange={(val) => setSelectedStatusFilter(val)}
+          >
+            <SelectTrigger className="w-full sm:w-[135px] bg-white h-9">
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="active">Active</SelectItem>
+              <SelectItem value="inactive">Inactive</SelectItem>
+              <SelectItem value="locked">Locked</SelectItem>
+            </SelectContent>
+          </Select>
+          {(selectedZoneFilter !== "all" || selectedStatusFilter !== "all") && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSelectedZoneFilter("all");
+                setSelectedStatusFilter("all");
+              }}
+              className="h-9 px-2.5 text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5 mr-1" />
+              Clear Filters
+            </Button>
+          )}
         </section>
 
-        <section className="flex flex-wrap gap-2 items-center">
-          <Button variant="outline" onClick={handleExportPDF} className="gap-2">
+        <section className="flex flex-wrap sm:flex-nowrap gap-2 items-center shrink-0">
+          <Button variant="outline" onClick={handleExportPDF} className="gap-2 h-9 whitespace-nowrap cursor-pointer">
             Export PDF
           </Button>
           <Button
             variant="outline"
             onClick={handleExportExcel}
-            className="gap-2"
+            className="gap-2 h-9 whitespace-nowrap cursor-pointer"
           >
             Export Excel
           </Button>
           {isCentral && (
             <>
-              <BranchImportModal
-                onImport={handleImport}
-                isLoading={isImporting}
-                cxoOptions={schoolOptions}
+              <BulkImportBMModal
+                onSuccess={() =>
+                  queryClient.invalidateQueries({ queryKey: ["branches"] })
+                }
               />
               <Dialog
                 open={addDialogOpen}
@@ -1415,12 +1620,13 @@ export default function BranchMaster() {
                   }
                   if (!open) {
                     setAddSelectedZone("");
-                    setAddSelectedCluster("");
+                    setIsAddZoneAutoSet(false);
+                    setAddSelectedClusters([]);
                   }
                 }}
               >
                 <DialogTrigger asChild>
-                  <Button variant="default" className="text-white">
+                  <Button variant="default" className="text-white h-9 whitespace-nowrap cursor-pointer">
                     Add Business Manager
                   </Button>
                 </DialogTrigger>
@@ -1452,7 +1658,11 @@ export default function BranchMaster() {
                             if (addbranchMutation?.isError) {
                               addbranchMutation.reset();
                             }
-                            setAddSelectedZone(val || "");
+                            const newZone = val || "";
+                            setAddSelectedZone(newZone);
+                            setIsAddZoneAutoSet(false);
+                            setAddSelectedClusters([]);
+                            fetchClustersOnDemand(newZone || undefined, true);
                           }}
                           onOpenChange={(isOpen) => {
                             if (isOpen) fetchZonesOnDemand();
@@ -1465,34 +1675,46 @@ export default function BranchMaster() {
                         />
                       </div>
 
-                      {/* Cluster */}
+                      {/* Clusters (Multi-select) */}
                       <div className="grid gap-2">
-                        <Label htmlFor="cluster">Cluster *</Label>
-                        <input type="hidden" name="cluster" value={addSelectedCluster} />
+                        <Label htmlFor="cluster">Clusters *</Label>
                         <Combobox
+                          multiple
                           items={addClusterItems}
-                          value={addSelectedCluster}
-                          onValueChange={(val) => {
+                          selectedValues={addSelectedClusters}
+                          onSelectedValuesChange={(vals) => {
                             if (addbranchMutation?.isError) {
                               addbranchMutation.reset();
                             }
-                            const newCluster = val || "";
-                            setAddSelectedCluster(newCluster);
-                            const matched = allUniqueClusters.find(
-                              (c) =>
-                                c.name.toLowerCase() === newCluster.toLowerCase(),
-                            );
-                            if (matched?.zone && !addSelectedZone) {
-                              setAddSelectedZone(matched.zone);
+                            setAddSelectedClusters(vals);
+                            if (vals.length > 0 && !addSelectedZone) {
+                              const matched = allUniqueClusters.find(
+                                (c) =>
+                                  c.name.toLowerCase() === vals[0].toLowerCase(),
+                              );
+                              if (matched?.zone) {
+                                setAddSelectedZone(matched.zone);
+                                setIsAddZoneAutoSet(true);
+                              }
+                            } else if (vals.length === 0 && isAddZoneAutoSet) {
+                              setAddSelectedZone("");
+                              setIsAddZoneAutoSet(false);
                             }
                           }}
                           onOpenChange={(isOpen) => {
-                            if (isOpen) fetchClustersOnDemand();
+                            if (isOpen) {
+                              fetchClustersOnDemand(
+                                !isAddZoneAutoSet && addSelectedZone
+                                  ? addSelectedZone
+                                  : undefined,
+                                true,
+                              );
+                            }
                           }}
                           placeholder={
                             isLoadingClusters
                               ? "Loading clusters..."
-                              : "Select Cluster"
+                              : "Select Clusters"
                           }
                           searchPlaceholder="Search cluster..."
                           emptyMessage={
@@ -1503,7 +1725,7 @@ export default function BranchMaster() {
                               : "No clusters available"
                           }
                           width="w-full"
-                          className="h-9 text-xs bg-white text-slate-800 font-normal border-slate-200 hover:bg-slate-50"
+                          className="min-h-9 h-auto text-xs bg-white text-slate-800 font-normal border-slate-200 hover:bg-slate-50"
                         />
                       </div>
 
@@ -1671,6 +1893,95 @@ export default function BranchMaster() {
             isLoadingClusters={isLoadingClusters}
           />
         )}
+      </section>
+      <section>
+        <Dialog
+          open={Boolean(overlapConflict)}
+          onOpenChange={(open) => {
+            if (!open && !isConfirmingOverlap) setOverlapConflict(null);
+          }}
+        >
+          <DialogContent className="sm:max-w-[480px]">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-amber-700">
+                <AlertCircle className="h-5 w-5 shrink-0" />
+                Cluster Already Assigned
+              </DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3 py-2 text-sm text-slate-700">
+              <p>{overlapConflict?.message}</p>
+              {overlapConflict?.conflictingBMs &&
+                overlapConflict.conflictingBMs.length > 0 && (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 space-y-1.5">
+                    <p className="text-xs font-semibold text-amber-900">
+                      Existing Business Manager(s):
+                    </p>
+                    <ul className="space-y-1 text-xs text-amber-800">
+                      {overlapConflict.conflictingBMs.map((bm, idx) => (
+                        <li key={bm.id || bm._id || idx} className="flex items-center gap-1.5">
+                          <span className="font-semibold">{bm.name || "BM"}</span>
+                          {bm.username && (
+                            <span className="font-mono text-amber-700">
+                              (@{bm.username})
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+            </div>
+            <DialogFooter className="gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setOverlapConflict(null)}
+                disabled={isConfirmingOverlap}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                disabled={isConfirmingOverlap}
+                onClick={async () => {
+                  if (!overlapConflict) return;
+                  setIsConfirmingOverlap(true);
+                  try {
+                    if (overlapConflict.mode === "create") {
+                      await addbranchMutation.mutateAsync({
+                        ...overlapConflict.payload,
+                        confirmClusterOverlap: true,
+                      });
+                    } else if (overlapConflict.branchId) {
+                      await updatebranchMutation.mutateAsync({
+                        branchId: overlapConflict.branchId,
+                        data: {
+                          ...overlapConflict.payload,
+                          confirmClusterOverlap: true,
+                        },
+                      });
+                    }
+                    setOverlapConflict(null);
+                  } catch {
+                    // Handled by mutation onError
+                  } finally {
+                    setIsConfirmingOverlap(false);
+                  }
+                }}
+                className="bg-amber-600 hover:bg-amber-700 text-white cursor-pointer"
+              >
+                {isConfirmingOverlap ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                    Assigning...
+                  </>
+                ) : (
+                  "Yes, Assign Anyway"
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </section>
     </main>
   );

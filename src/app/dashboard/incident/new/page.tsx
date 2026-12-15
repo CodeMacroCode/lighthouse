@@ -32,7 +32,11 @@ import {
   CalendarIcon,
 } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -74,8 +78,7 @@ const INCIDENT_TYPES = [
     name: "Corporal Punishment",
     defaultSeverity: "Critical",
     isMandatory: true,
-    description:
-      "MANDATORY CRITICAL (FR-5.2): Non-downgradable by any role.",
+    description: "MANDATORY CRITICAL (FR-5.2): Non-downgradable by any role.",
   },
   {
     name: "Health Problem",
@@ -87,8 +90,7 @@ const INCIDENT_TYPES = [
     name: "POCSO",
     defaultSeverity: "Critical",
     isMandatory: true,
-    description:
-      "MANDATORY CRITICAL (FR-5.2): Non-downgradable by any role.",
+    description: "MANDATORY CRITICAL (FR-5.2): Non-downgradable by any role.",
   },
   {
     name: "Unsubstantiated Claims",
@@ -122,13 +124,7 @@ const INCIDENT_TYPES = [
   },
 ];
 
-const REPORTED_BY_OPTIONS = [
-  "RSO",
-  "BM",
-  "AOM",
-  "Feedback Team",
-  "Others",
-];
+const REPORTED_BY_OPTIONS = ["RSO", "BM", "AOM", "Feedback Team", "Others"];
 
 const SUB_CATEGORIES = [
   "Corporal Punishment",
@@ -145,7 +141,7 @@ const SUB_CATEGORIES = [
 
 const STAKEHOLDERS_OPTIONS = [
   "Academic Operation Manager",
-  "Area Operations Manager (AOM)",
+  "Academic Operations Manager (AOM)",
   "Business Manager (BM)",
   "Regional Safety Officer (RSO)",
   "National Head",
@@ -155,7 +151,7 @@ const STAKEHOLDERS_OPTIONS = [
 const getStakeholderForSeverity = (severity?: string): string => {
   if (!severity) return "";
   const key = severity.trim().toLowerCase();
-  if (key === "low") return "Area Operations Manager (AOM)";
+  if (key === "low") return "Academic Operations Manager (AOM)";
   if (key === "medium") return "Business Manager (BM)";
   if (key === "high") return "Regional Safety Officer (RSO)";
   if (key === "critical") return "Central Team";
@@ -171,7 +167,7 @@ const ESCALATION_MATRIX_DATA: Record<
 > = {
   Low: {
     owner: "AOM",
-    title: "Area Operations Manager (AOM)",
+    title: "Academic Operations Manager (AOM)",
     sla: "3 working days (72 hrs)",
     action:
       "Log case, investigate locally, resolve and close. Include in weekly summary to BM.",
@@ -254,7 +250,7 @@ export default function NewIncidentPage() {
                 const d = new Date(val);
                 return !isNaN(d.getTime()) && d <= new Date();
               },
-              { message: "Incident date and time cannot be in the future" }
+              { message: "Incident date and time cannot be in the future" },
             ),
           reportedBy: z.string().optional(),
           stakeholders: z.string().min(1, "Stakeholder is required"),
@@ -275,8 +271,7 @@ export default function NewIncidentPage() {
         })
         .superRefine((data, ctx) => {
           if (
-            (data.incidentType === "Other" ||
-              data.incidentType === "Other:") &&
+            (data.incidentType === "Other" || data.incidentType === "Other:") &&
             !data.otherIncidentType?.trim()
           ) {
             ctx.addIssue({
@@ -287,8 +282,7 @@ export default function NewIncidentPage() {
           }
 
           if (
-            (data.subCategory === "Other" ||
-              data.subCategory === "Other:") &&
+            (data.subCategory === "Other" || data.subCategory === "Other:") &&
             !data.otherSubCategory?.trim()
           ) {
             ctx.addIssue({
@@ -368,7 +362,8 @@ export default function NewIncidentPage() {
   const centreOptions = React.useMemo(() => {
     const list = Array.isArray(centresData) ? centresData : [];
     return list.map((c: CentreItem) => ({
-      label: `${c.name} ${c.code ? `(${c.code})` : ""}${c.zone ? ` - ${c.zone}` : ""}`.trim(),
+      label:
+        `${c.name} ${c.code ? `(${c.code})` : ""}${c.zone ? ` - ${c.zone}` : ""}`.trim(),
       value: c._id || (c as any).id,
       name: c.name,
       zone: c.zone,
@@ -393,9 +388,12 @@ export default function NewIncidentPage() {
   const canCloseCurrentIncident = React.useMemo(() => {
     const sev = (selectedSeverity || "Low").toLowerCase();
     const normRole = normalizePrekRole(user?.role);
-    const isUserAOM = normRole === PREK_ROLES.AOM || user?.role?.toLowerCase() === "aom";
-    const isUserBM = normRole === PREK_ROLES.BM || user?.role?.toLowerCase() === "bm";
-    const isUserRSO = normRole === PREK_ROLES.RSO || user?.role?.toLowerCase() === "rso";
+    const isUserAOM =
+      normRole === PREK_ROLES.AOM || user?.role?.toLowerCase() === "aom";
+    const isUserBM =
+      normRole === PREK_ROLES.BM || user?.role?.toLowerCase() === "bm";
+    const isUserRSO =
+      normRole === PREK_ROLES.RSO || user?.role?.toLowerCase() === "rso";
     const isUserNH = normRole === PREK_ROLES.NATIONAL_HEAD;
     const isUserCentral = normRole === PREK_ROLES.CENTRAL || isCentral;
 
@@ -408,7 +406,10 @@ export default function NewIncidentPage() {
 
   useEffect(() => {
     if (!canCloseCurrentIncident && form.getValues("status") !== "Open") {
-      form.setValue("status", "Open", { shouldValidate: true, shouldDirty: true });
+      form.setValue("status", "Open", {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
     }
   }, [canCloseCurrentIncident, form]);
 
@@ -440,7 +441,11 @@ export default function NewIncidentPage() {
 
       // Step 3: Check if the incident severity is allowed for the reporter's role (5-Tier Authority Matrix)
       const normalizedRole = normalizePrekRole(reporterRole);
-      const sevKey = (incidentData?.severity || data.severity || "Low").toLowerCase();
+      const sevKey = (
+        incidentData?.severity ||
+        data.severity ||
+        "Low"
+      ).toLowerCase();
 
       let isRoleAllowedForSeverity = false;
       if (sevKey === "critical") {
@@ -515,7 +520,10 @@ export default function NewIncidentPage() {
 
           await incidentService.updateIncident(incidentId, updatePayload);
         } catch (updateErr) {
-          console.error("Failed to automatically update escalatedTo with reporter:", updateErr);
+          console.error(
+            "Failed to automatically update escalatedTo with reporter:",
+            updateErr,
+          );
         }
       }
 
@@ -532,8 +540,7 @@ export default function NewIncidentPage() {
       router.push("/dashboard/incident");
     },
     onError: (error: any) => {
-      const msg =
-        error?.response?.data?.message || "Failed to report incident";
+      const msg = error?.response?.data?.message || "Failed to report incident";
       setErrorModal({
         open: true,
         title:
@@ -594,15 +601,19 @@ export default function NewIncidentPage() {
       briefDescription: values.briefDescription,
       immediateActionTaken: values.immediateActionTaken,
       pendingAction: values.pendingAction || "",
-      closureDate: values.status === "Closed" && !values.closureDate
-        ? new Date().toISOString().slice(0, 10)
-        : values.closureDate
-        ? typeof values.closureDate === "string" && values.closureDate.includes("T")
-          ? values.closureDate.split("T")[0]
+      closureDate:
+        values.status === "Closed" && !values.closureDate
+          ? new Date().toISOString().slice(0, 10)
           : values.closureDate
-        : "",
+            ? typeof values.closureDate === "string" &&
+              values.closureDate.includes("T")
+              ? values.closureDate.split("T")[0]
+              : values.closureDate
+            : "",
       status: values.status || "Open",
-      escalationStatus: values.escalatedTo ? "Yes" : (values.escalationStatus || "No"),
+      escalationStatus: values.escalatedTo
+        ? "Yes"
+        : values.escalationStatus || "No",
       escalatedTo: values.escalatedTo || "",
       remarks: values.remarks || "",
     };
@@ -644,9 +655,12 @@ export default function NewIncidentPage() {
     if (payload.status === "Closed") {
       const sev = (payload.severity || "Low").toLowerCase();
       const normRole = normalizePrekRole(user?.role);
-      const isUserAOM = normRole === PREK_ROLES.AOM || user?.role?.toLowerCase() === "aom";
-      const isUserBM = normRole === PREK_ROLES.BM || user?.role?.toLowerCase() === "bm";
-      const isUserRSO = normRole === PREK_ROLES.RSO || user?.role?.toLowerCase() === "rso";
+      const isUserAOM =
+        normRole === PREK_ROLES.AOM || user?.role?.toLowerCase() === "aom";
+      const isUserBM =
+        normRole === PREK_ROLES.BM || user?.role?.toLowerCase() === "bm";
+      const isUserRSO =
+        normRole === PREK_ROLES.RSO || user?.role?.toLowerCase() === "rso";
       const isUserNH = normRole === PREK_ROLES.NATIONAL_HEAD;
 
       if (isUserAOM && sev !== "low") {
@@ -654,8 +668,8 @@ export default function NewIncidentPage() {
           sev === "medium"
             ? "Business Manager (BM)"
             : sev === "high"
-            ? "Regional Safety Officer (RSO)"
-            : "Central Team";
+              ? "Regional Safety Officer (RSO)"
+              : "Central Team";
         setErrorModal({
           open: true,
           title: "Permission Denied",
@@ -666,9 +680,7 @@ export default function NewIncidentPage() {
 
       if (isUserBM && (sev === "high" || sev === "critical")) {
         const targetOwner =
-          sev === "high"
-            ? "Regional Safety Officer (RSO)"
-            : "Central Team";
+          sev === "high" ? "Regional Safety Officer (RSO)" : "Central Team";
         setErrorModal({
           open: true,
           title: "Permission Denied",
@@ -709,7 +721,10 @@ export default function NewIncidentPage() {
           document.querySelector('[aria-invalid="true"]');
         if (target) {
           target.scrollIntoView({ behavior: "smooth", block: "center" });
-          if ("focus" in target && typeof (target as any).focus === "function") {
+          if (
+            "focus" in target &&
+            typeof (target as any).focus === "function"
+          ) {
             (target as any).focus();
           }
         }
@@ -735,13 +750,17 @@ export default function NewIncidentPage() {
             Report New Incident
           </h1>
           <p className="text-sm text-muted-foreground">
-            Fill in the details to report a safety concern or incident per operational protocol.
+            Fill in the details to report a safety concern or incident per
+            operational protocol.
           </p>
         </div>
       </header>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-6">
+        <form
+          onSubmit={form.handleSubmit(onSubmit, onInvalid)}
+          className="space-y-6"
+        >
           <Card className="w-full min-w-0 border-none shadow-md overflow-hidden">
             <CardContent className="p-4 sm:p-6 space-y-6 sm:space-y-8">
               {/* Admin Scope: Centre Selection (Central & National Head) */}
@@ -750,7 +769,8 @@ export default function NewIncidentPage() {
                   <div className="flex items-center gap-2 pb-1 border-b border-blue-200/50">
                     <div className="h-2 w-2 rounded-full bg-blue-600" />
                     <h3 className="text-xs font-semibold uppercase tracking-wider text-blue-900">
-                      Centre Assignment ({isCentral ? "Central Admin" : "National Head"})
+                      Centre Assignment (
+                      {isCentral ? "Central Admin" : "National Head"})
                     </h3>
                   </div>
 
@@ -759,14 +779,17 @@ export default function NewIncidentPage() {
                       control={form.control}
                       name="branchId"
                       render={({ field }) => {
-                        const selectedCentre = centreOptions.find((c) => c.value === field.value);
+                        const selectedCentre = centreOptions.find(
+                          (c) => c.value === field.value,
+                        );
                         return (
                           <FormItem className="flex flex-col min-w-0 w-full">
                             <FormLabel className="flex items-center justify-between gap-2 flex-wrap text-xs font-medium text-slate-800">
                               <span>Select Centre / School</span>
                               {isLoadingCentres && (
                                 <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                                  <Loader2 className="h-3 w-3 animate-spin" /> Loading centres...
+                                  <Loader2 className="h-3 w-3 animate-spin" />{" "}
+                                  Loading centres...
                                 </span>
                               )}
                             </FormLabel>
@@ -775,7 +798,9 @@ export default function NewIncidentPage() {
                               value={field.value}
                               onValueChange={(val) => {
                                 field.onChange(val);
-                                const selected = centreOptions.find((c) => c.value === val);
+                                const selected = centreOptions.find(
+                                  (c) => c.value === val,
+                                );
                                 if (selected) {
                                   form.setValue("branchName", selected.name);
                                   if (selected.zone) {
@@ -788,8 +813,12 @@ export default function NewIncidentPage() {
                             />
                             {selectedCentre?.zone && (
                               <p className="text-[11px] text-muted-foreground mt-1.5 flex items-center gap-1 font-medium">
-                                <span className="text-blue-700">Auto-detected Zone:</span> {selectedCentre.zone}
-                                {selectedCentre.cluster && ` (${selectedCentre.cluster})`}
+                                <span className="text-blue-700">
+                                  Auto-detected Zone:
+                                </span>{" "}
+                                {selectedCentre.zone}
+                                {selectedCentre.cluster &&
+                                  ` (${selectedCentre.cluster})`}
                               </p>
                             )}
                             <FormMessage />
@@ -832,13 +861,22 @@ export default function NewIncidentPage() {
                           value={field.value}
                           onValueChange={(val) => {
                             field.onChange(val);
-                            const match = INCIDENT_TYPES.find((t) => t.name === val);
+                            const match = INCIDENT_TYPES.find(
+                              (t) => t.name === val,
+                            );
                             if (match?.defaultSeverity) {
-                              const targetSev = match.isMandatory ? "Critical" : match.defaultSeverity;
-                              form.setValue("severity", targetSev, { shouldValidate: true });
-                              const autoStakeholder = getStakeholderForSeverity(targetSev);
+                              const targetSev = match.isMandatory
+                                ? "Critical"
+                                : match.defaultSeverity;
+                              form.setValue("severity", targetSev, {
+                                shouldValidate: true,
+                              });
+                              const autoStakeholder =
+                                getStakeholderForSeverity(targetSev);
                               if (autoStakeholder) {
-                                form.setValue("stakeholders", autoStakeholder, { shouldValidate: true });
+                                form.setValue("stakeholders", autoStakeholder, {
+                                  shouldValidate: true,
+                                });
                               }
                             }
                           }}
@@ -885,37 +923,54 @@ export default function NewIncidentPage() {
                       const selectedDate = datePart
                         ? (() => {
                             const [y, m, d] = datePart.split("-").map(Number);
-                            return y && m && d ? new Date(y, m - 1, d) : undefined;
+                            return y && m && d
+                              ? new Date(y, m - 1, d)
+                              : undefined;
                           })()
                         : undefined;
 
                       const isToday =
                         selectedDate &&
-                        format(selectedDate, "yyyy-MM-dd") === format(new Date(), "yyyy-MM-dd");
+                        format(selectedDate, "yyyy-MM-dd") ===
+                          format(new Date(), "yyyy-MM-dd");
 
                       // Current time breakdown
-                      const currentTimeStr = timePart || format(new Date(), "HH:mm");
-                      const [rawH = "12", rawM = "00"] = currentTimeStr.split(":");
+                      const currentTimeStr =
+                        timePart || format(new Date(), "HH:mm");
+                      const [rawH = "12", rawM = "00"] =
+                        currentTimeStr.split(":");
                       const currentHour24 = parseInt(rawH, 10);
                       const currentMinute = parseInt(rawM, 10);
 
                       const isPM = currentHour24 >= 12;
-                      const hour12 = currentHour24 % 12 === 0 ? 12 : currentHour24 % 12;
-                      const hour12Str = hour12 < 10 ? `0${hour12}` : `${hour12}`;
-                      const minuteStr = currentMinute < 10 ? `0${currentMinute}` : `${currentMinute}`;
+                      const hour12 =
+                        currentHour24 % 12 === 0 ? 12 : currentHour24 % 12;
+                      const hour12Str =
+                        hour12 < 10 ? `0${hour12}` : `${hour12}`;
+                      const minuteStr =
+                        currentMinute < 10
+                          ? `0${currentMinute}`
+                          : `${currentMinute}`;
                       const periodStr = isPM ? "PM" : "AM";
 
                       const now = new Date();
                       const nowHour24 = now.getHours();
                       const nowMinute = now.getMinutes();
 
-                      const updateTime = (h12: number, m: number, period: "AM" | "PM") => {
+                      const updateTime = (
+                        h12: number,
+                        m: number,
+                        period: "AM" | "PM",
+                      ) => {
                         let h24 = h12 % 12;
                         if (period === "PM") h24 += 12;
 
                         // Clamp if today and in future
                         if (isToday) {
-                          if (h24 > nowHour24 || (h24 === nowHour24 && m > nowMinute)) {
+                          if (
+                            h24 > nowHour24 ||
+                            (h24 === nowHour24 && m > nowMinute)
+                          ) {
                             h24 = nowHour24;
                             m = nowMinute;
                           }
@@ -923,8 +978,11 @@ export default function NewIncidentPage() {
 
                         const finalHStr = h24 < 10 ? `0${h24}` : `${h24}`;
                         const finalMStr = m < 10 ? `0${m}` : `${m}`;
-                        const currentDate = datePart || format(new Date(), "yyyy-MM-dd");
-                        field.onChange(`${currentDate}T${finalHStr}:${finalMStr}`);
+                        const currentDate =
+                          datePart || format(new Date(), "yyyy-MM-dd");
+                        field.onChange(
+                          `${currentDate}T${finalHStr}:${finalMStr}`,
+                        );
                       };
 
                       const handleDateSelect = (d?: Date) => {
@@ -933,19 +991,25 @@ export default function NewIncidentPage() {
                         let h24 = currentHour24;
                         let m = currentMinute;
                         if (newDateStr === format(new Date(), "yyyy-MM-dd")) {
-                          if (h24 > nowHour24 || (h24 === nowHour24 && m > nowMinute)) {
+                          if (
+                            h24 > nowHour24 ||
+                            (h24 === nowHour24 && m > nowMinute)
+                          ) {
                             h24 = nowHour24;
                             m = nowMinute;
                           }
                         }
                         const finalHStr = h24 < 10 ? `0${h24}` : `${h24}`;
                         const finalMStr = m < 10 ? `0${m}` : `${m}`;
-                        field.onChange(`${newDateStr}T${finalHStr}:${finalMStr}`);
+                        field.onChange(
+                          `${newDateStr}T${finalHStr}:${finalMStr}`,
+                        );
                       };
 
-                      const formattedDisplay = selectedDate && !isNaN(selectedDate.getTime())
-                        ? `${format(selectedDate, "PPP")} at ${hour12Str}:${minuteStr} ${periodStr}`
-                        : "Pick date & time";
+                      const formattedDisplay =
+                        selectedDate && !isNaN(selectedDate.getTime())
+                          ? `${format(selectedDate, "PPP")} at ${hour12Str}:${minuteStr} ${periodStr}`
+                          : "Pick date & time";
 
                       return (
                         <FormItem className="flex flex-col min-w-0 w-full">
@@ -962,10 +1026,12 @@ export default function NewIncidentPage() {
                                   variant={"outline"}
                                   className={cn(
                                     "w-full min-w-0 max-w-full pl-3 text-left font-normal h-10 justify-between border-input hover:bg-accent/50",
-                                    !field.value && "text-muted-foreground"
+                                    !field.value && "text-muted-foreground",
                                   )}
                                 >
-                                  <span className="truncate">{formattedDisplay}</span>
+                                  <span className="truncate">
+                                    {formattedDisplay}
+                                  </span>
                                   <div className="flex items-center gap-1.5 opacity-60 shrink-0 ml-2">
                                     <Clock className="h-3.5 w-3.5" />
                                     <CalendarIcon className="h-4 w-4" />
@@ -973,7 +1039,10 @@ export default function NewIncidentPage() {
                                 </Button>
                               </FormControl>
                             </PopoverTrigger>
-                            <PopoverContent className="w-auto p-3" align="start">
+                            <PopoverContent
+                              className="w-auto p-3"
+                              align="start"
+                            >
                               <div className="space-y-3">
                                 <Calendar
                                   mode="single"
@@ -994,20 +1063,34 @@ export default function NewIncidentPage() {
                                     <Select
                                       value={hour12Str}
                                       onValueChange={(val) => {
-                                        updateTime(parseInt(val, 10), currentMinute, periodStr as "AM" | "PM");
+                                        updateTime(
+                                          parseInt(val, 10),
+                                          currentMinute,
+                                          periodStr as "AM" | "PM",
+                                        );
                                       }}
                                     >
                                       <SelectTrigger className="h-8 w-[60px] text-xs px-2 font-mono">
                                         <SelectValue placeholder="HH" />
                                       </SelectTrigger>
                                       <SelectContent className="max-h-48">
-                                        {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => {
-                                          const hStr = h < 10 ? `0${h}` : `${h}`;
+                                        {Array.from(
+                                          { length: 12 },
+                                          (_, i) => i + 1,
+                                        ).map((h) => {
+                                          const hStr =
+                                            h < 10 ? `0${h}` : `${h}`;
                                           let h24 = h % 12;
                                           if (periodStr === "PM") h24 += 12;
-                                          const disabled = isToday && h24 > nowHour24;
+                                          const disabled =
+                                            isToday && h24 > nowHour24;
                                           return (
-                                            <SelectItem key={h} value={hStr} disabled={disabled} className="text-xs">
+                                            <SelectItem
+                                              key={h}
+                                              value={hStr}
+                                              disabled={disabled}
+                                              className="text-xs"
+                                            >
                                               {hStr}
                                             </SelectItem>
                                           );
@@ -1015,26 +1098,45 @@ export default function NewIncidentPage() {
                                       </SelectContent>
                                     </Select>
 
-                                    <span className="text-xs font-bold text-muted-foreground">:</span>
+                                    <span className="text-xs font-bold text-muted-foreground">
+                                      :
+                                    </span>
 
                                     {/* Minute Picker */}
                                     <Select
                                       value={minuteStr}
                                       onValueChange={(val) => {
-                                        updateTime(hour12, parseInt(val, 10), periodStr as "AM" | "PM");
+                                        updateTime(
+                                          hour12,
+                                          parseInt(val, 10),
+                                          periodStr as "AM" | "PM",
+                                        );
                                       }}
                                     >
                                       <SelectTrigger className="h-8 w-[60px] text-xs px-2 font-mono">
                                         <SelectValue placeholder="MM" />
                                       </SelectTrigger>
                                       <SelectContent className="max-h-48">
-                                        {Array.from({ length: 60 }, (_, i) => i).map((m) => {
-                                          const mStr = m < 10 ? `0${m}` : `${m}`;
+                                        {Array.from(
+                                          { length: 60 },
+                                          (_, i) => i,
+                                        ).map((m) => {
+                                          const mStr =
+                                            m < 10 ? `0${m}` : `${m}`;
                                           let h24 = hour12 % 12;
                                           if (periodStr === "PM") h24 += 12;
-                                          const disabled = isToday && (h24 > nowHour24 || (h24 === nowHour24 && m > nowMinute));
+                                          const disabled =
+                                            isToday &&
+                                            (h24 > nowHour24 ||
+                                              (h24 === nowHour24 &&
+                                                m > nowMinute));
                                           return (
-                                            <SelectItem key={m} value={mStr} disabled={disabled} className="text-xs">
+                                            <SelectItem
+                                              key={m}
+                                              value={mStr}
+                                              disabled={disabled}
+                                              className="text-xs"
+                                            >
                                               {mStr}
                                             </SelectItem>
                                           );
@@ -1046,14 +1148,21 @@ export default function NewIncidentPage() {
                                     <Select
                                       value={periodStr}
                                       onValueChange={(val) => {
-                                        updateTime(hour12, currentMinute, val as "AM" | "PM");
+                                        updateTime(
+                                          hour12,
+                                          currentMinute,
+                                          val as "AM" | "PM",
+                                        );
                                       }}
                                     >
                                       <SelectTrigger className="h-8 w-[62px] text-xs px-2 font-semibold">
                                         <SelectValue placeholder="AM/PM" />
                                       </SelectTrigger>
                                       <SelectContent>
-                                        <SelectItem value="AM" className="text-xs">
+                                        <SelectItem
+                                          value="AM"
+                                          className="text-xs"
+                                        >
                                           AM
                                         </SelectItem>
                                         <SelectItem
@@ -1085,7 +1194,10 @@ export default function NewIncidentPage() {
                         <FormItem className="min-w-0 w-full md:col-span-2">
                           <FormLabel>Specify Other Incident Type</FormLabel>
                           <FormControl>
-                            <Input placeholder="Type incident type..." {...field} />
+                            <Input
+                              placeholder="Type incident type..."
+                              {...field}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -1102,7 +1214,10 @@ export default function NewIncidentPage() {
                         <FormItem className="min-w-0 w-full md:col-span-2">
                           <FormLabel>Specify Other Sub-Category</FormLabel>
                           <FormControl>
-                            <Input placeholder="Type sub-category..." {...field} />
+                            <Input
+                              placeholder="Type sub-category..."
+                              {...field}
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -1132,9 +1247,12 @@ export default function NewIncidentPage() {
                           onValueChange={(val) => {
                             if (!isMandatoryCritical) {
                               field.onChange(val);
-                              const autoStakeholder = getStakeholderForSeverity(val);
+                              const autoStakeholder =
+                                getStakeholderForSeverity(val);
                               if (autoStakeholder) {
-                                form.setValue("stakeholders", autoStakeholder, { shouldValidate: true });
+                                form.setValue("stakeholders", autoStakeholder, {
+                                  shouldValidate: true,
+                                });
                               }
                             }
                           }}
@@ -1210,8 +1328,10 @@ export default function NewIncidentPage() {
                         </div>
                         <p className="text-red-800 leading-relaxed">
                           Under statutory child safety regulations,{" "}
-                          <strong>{selectedIncidentType || "Critical"}</strong> incidents are strictly non-downgradable.
-                          This case will be escalated immediately with a mandatory 2-hour SLA window.
+                          <strong>{selectedIncidentType || "Critical"}</strong>{" "}
+                          incidents are strictly non-downgradable. This case
+                          will be escalated immediately with a mandatory 2-hour
+                          SLA window.
                         </p>
                       </div>
                     </div>
@@ -1277,10 +1397,12 @@ export default function NewIncidentPage() {
                             </span>
                           </div>
                           <p className="text-xs text-slate-800">
-                            <strong>Assigned Owner:</strong> {currentEscalation.title}
+                            <strong>Assigned Owner:</strong>{" "}
+                            {currentEscalation.title}
                           </p>
                           <p className="text-xs text-slate-600 leading-relaxed">
-                            <strong>Action Required:</strong> {currentEscalation.action}
+                            <strong>Action Required:</strong>{" "}
+                            {currentEscalation.action}
                           </p>
                         </div>
                       </div>
@@ -1389,7 +1511,8 @@ export default function NewIncidentPage() {
                                   }))
                                 : [
                                     {
-                                      label: "Open (Locked - Closure Unauthorized)",
+                                      label:
+                                        "Open (Locked - Closure Unauthorized)",
                                       value: "Open",
                                     },
                                   ]
@@ -1408,7 +1531,11 @@ export default function NewIncidentPage() {
                         {!canCloseCurrentIncident && (
                           <p className="text-xs text-amber-700 mt-1 flex items-center gap-1 font-medium">
                             <Lock className="h-3.5 w-3.5 shrink-0" />
-                            Closure restricted: {prekRole || user?.role?.toUpperCase()} is not authorized to close {selectedSeverity || "this"}-severity incidents. Requires {currentEscalation?.title || "higher authority"}.
+                            Closure restricted:{" "}
+                            {prekRole || user?.role?.toUpperCase()} is not
+                            authorized to close {selectedSeverity || "this"}
+                            -severity incidents. Requires{" "}
+                            {currentEscalation?.title || "higher authority"}.
                           </p>
                         )}
                         <FormMessage />
@@ -1427,7 +1554,9 @@ export default function NewIncidentPage() {
                             <span className="flex items-center gap-1">
                               Closing Remarks{" "}
                               {isClosed ? (
-                                <span className="text-destructive font-bold">*</span>
+                                <span className="text-destructive font-bold">
+                                  *
+                                </span>
                               ) : (
                                 <span className="text-xs text-muted-foreground font-normal">
                                   (Optional)
@@ -1449,7 +1578,9 @@ export default function NewIncidentPage() {
                               }
                               className={cn(
                                 "min-h-[80px] resize-none",
-                                isClosed && !field.value?.trim() && "border-destructive/40 focus-visible:ring-destructive/20"
+                                isClosed &&
+                                  !field.value?.trim() &&
+                                  "border-destructive/40 focus-visible:ring-destructive/20",
                               )}
                               {...field}
                             />
@@ -1509,7 +1640,9 @@ export default function NewIncidentPage() {
           </AlertDialogHeader>
           <AlertDialogFooter className="pt-3 sm:justify-center">
             <AlertDialogAction
-              onClick={() => setErrorModal({ open: false, title: "", description: "" })}
+              onClick={() =>
+                setErrorModal({ open: false, title: "", description: "" })
+              }
               className="w-full sm:w-auto px-8 bg-destructive hover:bg-destructive/90 text-white font-semibold rounded-xl cursor-pointer shadow-sm active:scale-[0.98]"
             >
               Okay

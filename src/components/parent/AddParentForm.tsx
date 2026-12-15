@@ -83,12 +83,12 @@ export default function AddParentForm({
 
   // Fetch branch groups for Regional Head dropdown (https://lighthouse.run.place/api/api/branchGroup)
   const { data: branchGroups = [] } = useBranchGroupDropdown(
-    decodedTokenRole === "superAdmin" || !decodedTokenRole
+    decodedTokenRole === "superAdmin" || !decodedTokenRole,
   );
 
-  const [selectedRegionalHeadId, setSelectedRegionalHeadId] = useState<string | undefined>(
-    selectedSchoolId
-  );
+  const [selectedRegionalHeadId, setSelectedRegionalHeadId] = useState<
+    string | undefined
+  >(selectedSchoolId);
 
   /* ✅ Token based auto selection */
   useEffect(() => {
@@ -126,7 +126,7 @@ export default function AddParentForm({
           (initSchoolId &&
             (bg._id === initSchoolId ||
               bg.schoolId?._id === initSchoolId ||
-              bg.schoolId === initSchoolId))
+              bg.schoolId === initSchoolId)),
       );
 
       if (matchingBg) {
@@ -149,12 +149,16 @@ export default function AddParentForm({
 
   // Keep selectedRegionalHeadId in sync if selectedSchoolId is set externally
   useEffect(() => {
-    if (selectedSchoolId && !selectedRegionalHeadId && branchGroups.length > 0) {
+    if (
+      selectedSchoolId &&
+      !selectedRegionalHeadId &&
+      branchGroups.length > 0
+    ) {
       const match = branchGroups.find(
         (bg: any) =>
           bg._id === selectedSchoolId ||
           bg.schoolId?._id === selectedSchoolId ||
-          bg.schoolId === selectedSchoolId
+          bg.schoolId === selectedSchoolId,
       );
       if (match) {
         setSelectedRegionalHeadId(match._id);
@@ -169,12 +173,15 @@ export default function AddParentForm({
         (selectedSchoolId &&
           (bg._id === selectedSchoolId ||
             bg.schoolId?._id === selectedSchoolId ||
-            bg.schoolId === selectedSchoolId))
+            bg.schoolId === selectedSchoolId)),
     );
   }, [branchGroups, selectedRegionalHeadId, selectedSchoolId]);
 
   const availableBranches = useMemo(() => {
-    if (selectedRegionalHead?.AssignedBranch && selectedRegionalHead.AssignedBranch.length > 0) {
+    if (
+      selectedRegionalHead?.AssignedBranch &&
+      selectedRegionalHead.AssignedBranch.length > 0
+    ) {
       return selectedRegionalHead.AssignedBranch.map((b: any) => ({
         _id: b._id,
         branchName: b.branchName || b.name,
@@ -192,8 +199,9 @@ export default function AddParentForm({
 
   const validate = () => {
     const newErrors: Record<string, string> = {};
-    if (!parentName.trim()) newErrors.parentName = "Area Operations Manager name is required";
-    
+    if (!parentName.trim())
+      newErrors.parentName = "Academic Operations Manager name is required";
+
     if (!mobileNo.trim()) {
       newErrors.mobileNo = "Mobile number is required";
     } else if (!/^\d{10}$/.test(mobileNo.trim())) {
@@ -205,7 +213,7 @@ export default function AddParentForm({
     }
 
     if (!username.trim()) newErrors.username = "Username is required";
-    
+
     if (!initialData) {
       if (!password) {
         newErrors.password = "Password is required";
@@ -254,15 +262,21 @@ export default function AddParentForm({
   return (
     <Card className="w-full max-w-[440px] mx-2 sm:mx-4 max-h-[90vh] overflow-y-auto shadow-xl">
       <CardHeader>
-        <CardTitle>{initialData ? "Edit Area Operations Manager" : "Add Area Operations Manager"}</CardTitle>
+        <CardTitle>
+          {initialData
+            ? "Edit Academic Operations Manager"
+            : "Add Academic Operations Manager"}
+        </CardTitle>
       </CardHeader>
 
       <CardContent className="space-y-4">
         {/* NAME */}
         <div>
-          <label className="text-sm font-medium">Area Operations Manager Name *</label>
+          <label className="text-sm font-medium">
+            Academic Operations Manager Name *
+          </label>
           <Input
-            placeholder="Enter area operations manager name"
+            placeholder="Enter Academic Operations Manager name"
             value={parentName}
             onChange={(e) => {
               setParentName(e.target.value);
@@ -367,13 +381,17 @@ export default function AddParentForm({
             <label className="text-sm font-medium">Regional Head *</label>
             <Popover>
               <PopoverTrigger asChild>
-                <Button 
-                  variant="outline" 
-                  className={cn("w-full justify-between", errors.schoolId && "border-red-500")}
+                <Button
+                  variant="outline"
+                  className={cn(
+                    "w-full justify-between",
+                    errors.schoolId && "border-red-500",
+                  )}
                 >
                   {selectedRegionalHead
                     ? getRegionalHeadLabel(selectedRegionalHead)
-                    : (schools?.find((s) => s._id === selectedSchoolId)?.schoolName || "Select Regional Head")}
+                    : schools?.find((s) => s._id === selectedSchoolId)
+                        ?.schoolName || "Select Regional Head"}
                   <ChevronsUpDown className="h-4 w-4 opacity-50" />
                 </Button>
               </PopoverTrigger>
@@ -391,24 +409,28 @@ export default function AddParentForm({
                           const effectiveSchoolId =
                             typeof bg.schoolId === "object"
                               ? bg.schoolId?._id
-                              : (bg.schoolId || bg._id);
+                              : bg.schoolId || bg._id;
                           onSchoolChange?.(effectiveSchoolId);
                           if (
                             selectedBranchId &&
                             bg.AssignedBranch &&
-                            !bg.AssignedBranch.some((b: any) => b._id === selectedBranchId)
+                            !bg.AssignedBranch.some(
+                              (b: any) => b._id === selectedBranchId,
+                            )
                           ) {
                             onBranchChange?.(undefined);
                           }
-                          if (errors.schoolId) setErrors({ ...errors, schoolId: "" });
+                          if (errors.schoolId)
+                            setErrors({ ...errors, schoolId: "" });
                         }}
                       >
                         <Check
                           className={cn(
                             "mr-2 h-4",
-                            (selectedRegionalHeadId === bg._id || selectedRegionalHead?._id === bg._id)
+                            selectedRegionalHeadId === bg._id ||
+                              selectedRegionalHead?._id === bg._id
                               ? "opacity-100"
-                              : "opacity-0"
+                              : "opacity-0",
                           )}
                         />
                         {getRegionalHeadLabel(bg)}
@@ -432,13 +454,19 @@ export default function AddParentForm({
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className={cn("w-full justify-between", errors.branchId && "border-red-500")}
+                  className={cn(
+                    "w-full justify-between",
+                    errors.branchId && "border-red-500",
+                  )}
                   disabled={
-                    decodedTokenRole === "superAdmin" && !selectedRegionalHeadId && !selectedSchoolId
+                    decodedTokenRole === "superAdmin" &&
+                    !selectedRegionalHeadId &&
+                    !selectedSchoolId
                   }
                 >
-                  {availableBranches.find((b: any) => b._id === selectedBranchId)
-                    ?.branchName ||
+                  {availableBranches.find(
+                    (b: any) => b._id === selectedBranchId,
+                  )?.branchName ||
                     (selectedRegionalHeadId || selectedSchoolId
                       ? "Select Business Manager"
                       : "Select regional head first")}
@@ -456,7 +484,8 @@ export default function AddParentForm({
                         value={b.branchName}
                         onSelect={() => {
                           onBranchChange?.(b._id);
-                          if (errors.branchId) setErrors({ ...errors, branchId: "" });
+                          if (errors.branchId)
+                            setErrors({ ...errors, branchId: "" });
                         }}
                       >
                         <Check
@@ -464,7 +493,7 @@ export default function AddParentForm({
                             "mr-2 h-4",
                             b._id === selectedBranchId
                               ? "opacity-100"
-                              : "opacity-0"
+                              : "opacity-0",
                           )}
                         />
                         {b.branchName}
@@ -482,15 +511,26 @@ export default function AddParentForm({
 
         {/* ACTIONS */}
         <div className="flex justify-end gap-2 pt-3">
-          <Button variant="outline" className="cursor-pointer" onClick={onClose} disabled={isCreating || isUpdating}>
+          <Button
+            variant="outline"
+            className="cursor-pointer"
+            onClick={onClose}
+            disabled={isCreating || isUpdating}
+          >
             Cancel
           </Button>
-          <Button 
-            className="bg-primary cursor-pointer" 
+          <Button
+            className="bg-primary cursor-pointer"
             onClick={handleSave}
             disabled={isCreating || isUpdating}
           >
-            {isCreating || isUpdating ? (initialData ? "Updating..." : "Creating...") : (initialData ? "Update" : "Create")}
+            {isCreating || isUpdating
+              ? initialData
+                ? "Updating..."
+                : "Creating..."
+              : initialData
+                ? "Update"
+                : "Create"}
           </Button>
         </div>
       </CardContent>

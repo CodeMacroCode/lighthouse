@@ -28,6 +28,7 @@ export interface ZoneItem {
   cities?: string[];
   centreCount?: number;
   activeRSO?: ActiveRSO | null;
+  activeRSOs?: ActiveRSO[];
   isActive?: boolean;
   centres?: ZoneCentre[];
   createdAt?: string;
@@ -125,4 +126,31 @@ export const zoneService = {
   restoreZone: async (id: string): Promise<ZoneMutationResponse> => {
     return await api.put<ZoneMutationResponse>(`/zones/${encodeURIComponent(id)}/restore`);
   },
+
+  /**
+   * Bulk import zones from .xlsx, .xls, or .csv file (Central only)
+   * Endpoint: POST /api/zones/bulk-import
+   */
+  bulkImportZones: async (file: File): Promise<BulkImportZonesResponse> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return await api.post<BulkImportZonesResponse>("/zones/bulk-import", formData);
+  },
 };
+
+export interface BulkImportZonesResponse {
+  success: boolean;
+  message?: string;
+  summary?: {
+    totalRows: number;
+    createdCount: number;
+    failedCount: number;
+  };
+  created?: ZoneItem[];
+  failed?: Array<{
+    row: number;
+    name?: string;
+    code?: string;
+    reason: string;
+  }>;
+}

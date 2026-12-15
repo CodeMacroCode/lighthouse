@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { BulkImportCentresModal } from "@/components/centre/BulkImportCentresModal";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Combobox } from "@/components/ui/combobox";
@@ -124,10 +125,11 @@ function SchoolMasterPageContent() {
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearch = useDebounce(searchQuery, 400);
   const [selectedZone, setSelectedZone] = useState<string>(initialZone);
-  const [selectedCluster, setSelectedCluster] = useState<string>(initialCluster);
+  const [selectedCluster, setSelectedCluster] =
+    useState<string>(initialCluster);
   const [selectedState, setSelectedState] = useState<string>("all");
   const [aomFilter, setAomFilter] = useState<"all" | "assigned" | "unassigned">(
-    "all"
+    "all",
   );
   const [statusFilter, setStatusFilter] = useState<
     "all" | "active" | "inactive"
@@ -254,22 +256,28 @@ function SchoolMasterPageContent() {
     }
   }, [isLoadingZones]);
 
-  // Lazy-load clusters
-  const fetchClustersOnDemand = useCallback(async () => {
-    if (clustersLoadedRef.current || isLoadingClusters) return;
-    setIsLoadingClusters(true);
-    try {
-      const res = await clusterService.getClusters({ isActive: true });
-      if (res?.data && Array.isArray(res.data)) {
-        setAvailableClusters(res.data);
-        clustersLoadedRef.current = true;
+  // Lazy-load clusters (optionally scoped by zone: GET /api/clusters?isActive=true&zone=...)
+  const fetchClustersOnDemand = useCallback(
+    async (zone?: string, force = false) => {
+      if ((!force && clustersLoadedRef.current) || isLoadingClusters) return;
+      setIsLoadingClusters(true);
+      try {
+        const res = await clusterService.getClusters({
+          isActive: true,
+          ...(zone && zone !== "all" ? { zone } : {}),
+        });
+        if (res?.data && Array.isArray(res.data)) {
+          setAvailableClusters(res.data);
+          clustersLoadedRef.current = true;
+        }
+      } catch (err) {
+        console.warn("Could not load clusters:", err);
+      } finally {
+        setIsLoadingClusters(false);
       }
-    } catch (err) {
-      console.warn("Could not load clusters:", err);
-    } finally {
-      setIsLoadingClusters(false);
-    }
-  }, [isLoadingClusters]);
+    },
+    [isLoadingClusters],
+  );
 
   // Memoized Zone dropdown items
   const zoneFilterItems = useMemo(() => {
@@ -285,7 +293,7 @@ function SchoolMasterPageContent() {
     let list = availableClusters;
     if (selectedZone && selectedZone !== "all") {
       list = list.filter(
-        (c) => c.zone.toLowerCase() === selectedZone.toLowerCase()
+        (c) => c.zone.toLowerCase() === selectedZone.toLowerCase(),
       );
     }
     const mapped = list.map((c) => ({
@@ -298,9 +306,11 @@ function SchoolMasterPageContent() {
   // Memoized State dropdown items for filter
   const stateFilterItems = useMemo(() => {
     const fromCentres = Array.from(
-      new Set(centres.map((c) => c.state).filter(Boolean))
+      new Set(centres.map((c) => c.state).filter(Boolean)),
     );
-    const combined = Array.from(new Set([...fromCentres, ...INDIAN_STATES])).sort();
+    const combined = Array.from(
+      new Set([...fromCentres, ...INDIAN_STATES]),
+    ).sort();
     return [
       { value: "all", label: "All States" },
       ...combined.map((s) => ({ value: s, label: s })),
@@ -326,7 +336,7 @@ function SchoolMasterPageContent() {
     let list = availableClusters;
     if (createForm.zone) {
       list = list.filter(
-        (c) => c.zone.toLowerCase() === createForm.zone.toLowerCase()
+        (c) => c.zone.toLowerCase() === createForm.zone.toLowerCase(),
       );
     }
     const mapped = list.map((c) => ({
@@ -336,7 +346,7 @@ function SchoolMasterPageContent() {
     if (
       createForm.cluster &&
       !mapped.some(
-        (i) => i.value.toLowerCase() === createForm.cluster.toLowerCase()
+        (i) => i.value.toLowerCase() === createForm.cluster.toLowerCase(),
       )
     ) {
       mapped.unshift({ value: createForm.cluster, label: createForm.cluster });
@@ -365,7 +375,7 @@ function SchoolMasterPageContent() {
     const currentZone = editForm.zone;
     if (currentZone) {
       list = list.filter(
-        (c) => c.zone.toLowerCase() === currentZone.toLowerCase()
+        (c) => c.zone.toLowerCase() === currentZone.toLowerCase(),
       );
     }
     const mapped = list.map((c) => ({
@@ -376,7 +386,7 @@ function SchoolMasterPageContent() {
     if (
       currentCluster &&
       !mapped.some(
-        (i) => i.value.toLowerCase() === currentCluster.toLowerCase()
+        (i) => i.value.toLowerCase() === currentCluster.toLowerCase(),
       )
     ) {
       mapped.unshift({ value: currentCluster, label: currentCluster });
@@ -391,7 +401,7 @@ function SchoolMasterPageContent() {
       availableZones.find(
         (z) =>
           z.name.toLowerCase() === createForm.zone.toLowerCase() ||
-          (z.code && z.code.toLowerCase() === createForm.zone.toLowerCase())
+          (z.code && z.code.toLowerCase() === createForm.zone.toLowerCase()),
       ) || null
     );
   }, [availableZones, createForm.zone]);
@@ -403,7 +413,7 @@ function SchoolMasterPageContent() {
       availableZones.find(
         (z) =>
           z.name.toLowerCase() === currentZone.toLowerCase() ||
-          (z.code && z.code.toLowerCase() === currentZone.toLowerCase())
+          (z.code && z.code.toLowerCase() === currentZone.toLowerCase()),
       ) || null
     );
   }, [availableZones, editForm.zone]);
@@ -424,7 +434,7 @@ function SchoolMasterPageContent() {
       if (
         editForm.state &&
         !items.some(
-          (i) => i.value.toLowerCase() === editForm.state?.toLowerCase()
+          (i) => i.value.toLowerCase() === editForm.state?.toLowerCase(),
         )
       ) {
         items.unshift({ value: editForm.state, label: editForm.state });
@@ -513,7 +523,7 @@ function SchoolMasterPageContent() {
       if (
         createForm.city &&
         !items.some(
-          (i) => i.value.toLowerCase() === createForm.city.toLowerCase()
+          (i) => i.value.toLowerCase() === createForm.city.toLowerCase(),
         )
       ) {
         items.unshift({ value: createForm.city, label: createForm.city });
@@ -525,7 +535,7 @@ function SchoolMasterPageContent() {
     if (
       createForm.city &&
       !items.some(
-        (i) => i.value.toLowerCase() === createForm.city.toLowerCase()
+        (i) => i.value.toLowerCase() === createForm.city.toLowerCase(),
       )
     ) {
       items.unshift({ value: createForm.city, label: createForm.city });
@@ -541,7 +551,7 @@ function SchoolMasterPageContent() {
       if (
         editForm.city &&
         !items.some(
-          (i) => i.value.toLowerCase() === editForm.city?.toLowerCase()
+          (i) => i.value.toLowerCase() === editForm.city?.toLowerCase(),
         )
       ) {
         items.unshift({ value: editForm.city, label: editForm.city });
@@ -552,9 +562,7 @@ function SchoolMasterPageContent() {
     const items = editApiCities.map((c) => ({ value: c, label: c }));
     if (
       editForm.city &&
-      !items.some(
-        (i) => i.value.toLowerCase() === editForm.city?.toLowerCase()
-      )
+      !items.some((i) => i.value.toLowerCase() === editForm.city?.toLowerCase())
     ) {
       items.unshift({ value: editForm.city, label: editForm.city });
     }
@@ -567,7 +575,7 @@ function SchoolMasterPageContent() {
     const selectedZoneObj = availableZones.find(
       (z) =>
         z.name.toLowerCase() === zName.toLowerCase() ||
-        (z.code && z.code.toLowerCase() === zName.toLowerCase())
+        (z.code && z.code.toLowerCase() === zName.toLowerCase()),
     );
 
     const zoneStates = selectedZoneObj?.states || [];
@@ -615,7 +623,7 @@ function SchoolMasterPageContent() {
     const selectedZoneObj = availableZones.find(
       (z) =>
         z.name.toLowerCase() === zName.toLowerCase() ||
-        (z.code && z.code.toLowerCase() === zName.toLowerCase())
+        (z.code && z.code.toLowerCase() === zName.toLowerCase()),
     );
 
     const zoneStates = selectedZoneObj?.states || [];
@@ -707,7 +715,7 @@ function SchoolMasterPageContent() {
         toast.error(
           err?.response?.data?.message ||
             err?.message ||
-            "Failed to fetch schools/centres."
+            "Failed to fetch schools/centres.",
         );
         setCentres([]);
       } finally {
@@ -722,7 +730,7 @@ function SchoolMasterPageContent() {
       debouncedSearch,
       aomFilter,
       statusFilter,
-    ]
+    ],
   );
 
   useEffect(() => {
@@ -737,13 +745,16 @@ function SchoolMasterPageContent() {
 
     try {
       const res = await centreService.getCentreByIdOrCode(
-        centre._id || centre.id || centre.code
+        centre._id || centre.id || centre.code,
       );
       if (res?.data) {
         setSelectedCentre(res.data);
       }
     } catch (err: any) {
-      console.warn("Could not fetch detailed centre view:", err?.message || err);
+      console.warn(
+        "Could not fetch detailed centre view:",
+        err?.message || err,
+      );
     } finally {
       setIsLoadingDetail(false);
     }
@@ -791,7 +802,7 @@ function SchoolMasterPageContent() {
       toast.error(
         err?.response?.data?.message ||
           err?.message ||
-          "Failed to load deleted centres."
+          "Failed to load deleted centres.",
       );
       setDeletedCentres([]);
     } finally {
@@ -803,7 +814,9 @@ function SchoolMasterPageContent() {
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isCentral) {
-      toast.error("Access Restricted: Only Central administrators have authority for school / centre management.");
+      toast.error(
+        "Access Restricted: Only Central administrators have authority for school / centre management.",
+      );
       return;
     }
     if (!createForm.name.trim()) {
@@ -847,7 +860,7 @@ function SchoolMasterPageContent() {
       });
 
       toast.success(
-        res?.message || `Centre '${createForm.name}' created successfully.`
+        res?.message || `Centre '${createForm.name}' created successfully.`,
       );
       setIsCreateOpen(false);
       setCreateForm({
@@ -878,7 +891,9 @@ function SchoolMasterPageContent() {
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isCentral) {
-      toast.error("Access Restricted: Only Central administrators have authority for school / centre management.");
+      toast.error(
+        "Access Restricted: Only Central administrators have authority for school / centre management.",
+      );
       return;
     }
     if (!editingCentreId) return;
@@ -921,7 +936,7 @@ function SchoolMasterPageContent() {
       });
 
       toast.success(
-        res?.message || `Centre '${editForm.name}' updated successfully.`
+        res?.message || `Centre '${editForm.name}' updated successfully.`,
       );
       setIsEditOpen(false);
       setEditingCentreId("");
@@ -940,7 +955,9 @@ function SchoolMasterPageContent() {
   // Submit Delete (DELETE /api/centres/:id)
   const handleDeleteSubmit = async () => {
     if (!isCentral) {
-      toast.error("Access Restricted: Only Central administrators have authority for school / centre management.");
+      toast.error(
+        "Access Restricted: Only Central administrators have authority for school / centre management.",
+      );
       return;
     }
     if (!centreToDelete) return;
@@ -952,7 +969,7 @@ function SchoolMasterPageContent() {
       const res = await centreService.deleteCentre(targetId);
       toast.success(
         res?.message ||
-          `Centre '${centreToDelete.name}' has been soft deleted and removed from AOM allocation.`
+          `Centre '${centreToDelete.name}' has been soft deleted and removed from AOM allocation.`,
       );
       setIsDeleteOpen(false);
       setCentreToDelete(null);
@@ -971,24 +988,24 @@ function SchoolMasterPageContent() {
   // Submit Restore from Trash (PUT /api/centres/:id/restore)
   const handleRestore = async (id: string, name: string) => {
     if (!isCentral) {
-      toast.error("Access Restricted: Only Central administrators have authority for school / centre management.");
+      toast.error(
+        "Access Restricted: Only Central administrators have authority for school / centre management.",
+      );
       return;
     }
     setRestoringId(id);
     try {
       const res = await centreService.restoreCentre(id);
       toast.success(
-        res?.message || `Centre '${name}' has been restored successfully.`
+        res?.message || `Centre '${name}' has been restored successfully.`,
       );
-      setDeletedCentres((prev) =>
-        prev.filter((c) => (c._id || c.id) !== id)
-      );
+      setDeletedCentres((prev) => prev.filter((c) => (c._id || c.id) !== id));
       await fetchCentres(true);
     } catch (err: any) {
       toast.error(
         err?.response?.data?.message ||
           err?.message ||
-          "Failed to restore centre."
+          "Failed to restore centre.",
       );
     } finally {
       setRestoringId(null);
@@ -1073,11 +1090,19 @@ function SchoolMasterPageContent() {
             </span>
           ),
         }),
-        meta: { flex: 0.6, minWidth: 95, maxWidth: 120, align: "left", headerAlign: "center" },
+        meta: {
+          flex: 0.6,
+          minWidth: 95,
+          maxWidth: 120,
+          align: "left",
+          headerAlign: "center",
+        },
       },
       {
         id: "name",
-        header: () => <span className="whitespace-nowrap">School / Centre</span>,
+        header: () => (
+          <span className="whitespace-nowrap">School / Centre</span>
+        ),
         accessorFn: (row: CentreItem) => ({
           type: "custom",
           render: () => (
@@ -1093,7 +1118,13 @@ function SchoolMasterPageContent() {
             </div>
           ),
         }),
-        meta: { flex: 1.2, minWidth: 160, maxWidth: 260, align: "left", headerAlign: "center" },
+        meta: {
+          flex: 1.2,
+          minWidth: 160,
+          maxWidth: 260,
+          align: "left",
+          headerAlign: "center",
+        },
       },
       {
         id: "address",
@@ -1105,10 +1136,17 @@ function SchoolMasterPageContent() {
             const hasPincode = Boolean(row.pincode?.trim());
 
             if (!hasAddress && !hasPincode) {
-              return <span className="text-slate-400 text-xs italic">No address</span>;
+              return (
+                <span className="text-slate-400 text-xs italic">
+                  No address
+                </span>
+              );
             }
 
-            const fullAddr = [row.address, row.pincode ? `PIN: ${row.pincode}` : ""]
+            const fullAddr = [
+              row.address,
+              row.pincode ? `PIN: ${row.pincode}` : "",
+            ]
               .filter(Boolean)
               .join(" • ");
 
@@ -1131,7 +1169,13 @@ function SchoolMasterPageContent() {
             );
           },
         }),
-        meta: { flex: 1.3, minWidth: 150, maxWidth: 260, align: "left", headerAlign: "center" },
+        meta: {
+          flex: 1.3,
+          minWidth: 150,
+          maxWidth: 260,
+          align: "left",
+          headerAlign: "center",
+        },
       },
       {
         id: "zone",
@@ -1144,7 +1188,13 @@ function SchoolMasterPageContent() {
             </span>
           ),
         }),
-        meta: { flex: 0.8, minWidth: 100, maxWidth: 140, align: "left", headerAlign: "center" },
+        meta: {
+          flex: 0.8,
+          minWidth: 100,
+          maxWidth: 140,
+          align: "left",
+          headerAlign: "center",
+        },
       },
       {
         id: "cluster",
@@ -1157,7 +1207,13 @@ function SchoolMasterPageContent() {
             </span>
           ),
         }),
-        meta: { flex: 0.9, minWidth: 110, maxWidth: 160, align: "left", headerAlign: "center" },
+        meta: {
+          flex: 0.9,
+          minWidth: 110,
+          maxWidth: 160,
+          align: "left",
+          headerAlign: "center",
+        },
       },
       {
         id: "location",
@@ -1175,13 +1231,17 @@ function SchoolMasterPageContent() {
             </div>
           ),
         }),
-        meta: { flex: 0.9, minWidth: 110, maxWidth: 160, align: "left", headerAlign: "center" },
+        meta: {
+          flex: 0.9,
+          minWidth: 110,
+          maxWidth: 160,
+          align: "left",
+          headerAlign: "center",
+        },
       },
       {
         id: "assignedAOM",
-        header: () => (
-          <span className="whitespace-nowrap">Assigned AOM</span>
-        ),
+        header: () => <span className="whitespace-nowrap">Assigned AOM</span>,
         accessorFn: (row: CentreItem) => ({
           type: "custom",
           render: () => {
@@ -1199,7 +1259,7 @@ function SchoolMasterPageContent() {
                     {aom.username && (
                       <Link
                         href={`/dashboard/users?tab=aom&search=${encodeURIComponent(
-                          aom.username
+                          aom.username,
                         )}`}
                         className="text-[10px] text-slate-400 hover:text-purple-600 font-mono flex items-center gap-0.5 truncate"
                         title="View AOM profile"
@@ -1220,7 +1280,13 @@ function SchoolMasterPageContent() {
             );
           },
         }),
-        meta: { flex: 1.1, minWidth: 140, maxWidth: 200, align: "left", headerAlign: "center" },
+        meta: {
+          flex: 1.1,
+          minWidth: 140,
+          maxWidth: 200,
+          align: "left",
+          headerAlign: "center",
+        },
       },
       {
         id: "contact",
@@ -1259,7 +1325,13 @@ function SchoolMasterPageContent() {
             );
           },
         }),
-        meta: { flex: 0.9, minWidth: 120, maxWidth: 180, align: "left", headerAlign: "center" },
+        meta: {
+          flex: 0.9,
+          minWidth: 120,
+          maxWidth: 180,
+          align: "left",
+          headerAlign: "center",
+        },
       },
       {
         id: "status",
@@ -1284,7 +1356,13 @@ function SchoolMasterPageContent() {
             );
           },
         }),
-        meta: { flex: 0.6, minWidth: 85, maxWidth: 110, align: "center", headerAlign: "center" },
+        meta: {
+          flex: 0.6,
+          minWidth: 85,
+          maxWidth: 110,
+          align: "center",
+          headerAlign: "center",
+        },
       },
       {
         id: "actions",
@@ -1338,7 +1416,7 @@ function SchoolMasterPageContent() {
         enableSorting: false,
       },
     ],
-    [isCentral]
+    [isCentral],
   );
 
   return (
@@ -1355,45 +1433,49 @@ function SchoolMasterPageContent() {
         </div>
 
         {isCentral && (
-          <Button
-            onClick={() => {
-              const initZone = selectedZone !== "all" ? selectedZone : "";
-              const zoneObj = initZone
-                ? availableZones.find(
-                    (z) =>
-                      z.name.toLowerCase() === initZone.toLowerCase() ||
-                      (z.code && z.code.toLowerCase() === initZone.toLowerCase())
-                  )
-                : null;
-              const zoneStates = zoneObj?.states || [];
-              const zoneCities = zoneObj?.cities || [];
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <BulkImportCentresModal onSuccess={() => fetchCentres(true)} />
+            <Button
+              onClick={() => {
+                const initZone = selectedZone !== "all" ? selectedZone : "";
+                const zoneObj = initZone
+                  ? availableZones.find(
+                      (z) =>
+                        z.name.toLowerCase() === initZone.toLowerCase() ||
+                        (z.code &&
+                          z.code.toLowerCase() === initZone.toLowerCase()),
+                    )
+                  : null;
+                const zoneStates = zoneObj?.states || [];
+                const zoneCities = zoneObj?.cities || [];
 
-              setCreateForm({
-                name: "",
-                code: "",
-                zone: initZone,
-                cluster: selectedCluster !== "all" ? selectedCluster : "",
-                state:
-                  zoneStates.length === 1
-                    ? zoneStates[0]
-                    : selectedState !== "all"
-                    ? selectedState
-                    : "",
-                city: zoneCities.length === 1 ? zoneCities[0] : "",
-                address: "",
-                pincode: "",
-                contactPhone: "",
-                contactEmail: "",
-              });
-              fetchZonesOnDemand();
-              fetchClustersOnDemand();
-              setIsCreateOpen(true);
-            }}
-            className="text-xs font-semibold gap-1.5 h-9 bg-[#0F2557] hover:bg-[#0F2557]/90 text-white shadow-xs cursor-pointer self-start sm:self-auto"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Create School / Centre</span>
-          </Button>
+                setCreateForm({
+                  name: "",
+                  code: "",
+                  zone: initZone,
+                  cluster: selectedCluster !== "all" ? selectedCluster : "",
+                  state:
+                    zoneStates.length === 1
+                      ? zoneStates[0]
+                      : selectedState !== "all"
+                        ? selectedState
+                        : "",
+                  city: zoneCities.length === 1 ? zoneCities[0] : "",
+                  address: "",
+                  pincode: "",
+                  contactPhone: "",
+                  contactEmail: "",
+                });
+                fetchZonesOnDemand();
+                fetchClustersOnDemand(initZone, true);
+                setIsCreateOpen(true);
+              }}
+              className="text-xs font-semibold gap-1.5 h-9 bg-[#0F2557] hover:bg-[#0F2557]/90 text-white shadow-xs cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Create School / Centre</span>
+            </Button>
+          </div>
         )}
       </div>
 
@@ -1428,7 +1510,9 @@ function SchoolMasterPageContent() {
             onClick={(e) => {
               const target = e.target as HTMLElement;
               if (!target.closest('button[role="combobox"]')) {
-                const btn = e.currentTarget.querySelector('button[role="combobox"]') as HTMLButtonElement;
+                const btn = e.currentTarget.querySelector(
+                  'button[role="combobox"]',
+                ) as HTMLButtonElement;
                 btn?.click();
               }
             }}
@@ -1443,8 +1527,10 @@ function SchoolMasterPageContent() {
                 items={zoneFilterItems}
                 value={selectedZone}
                 onValueChange={(val) => {
-                  setSelectedZone(val || "all");
+                  const nextZone = val || "all";
+                  setSelectedZone(nextZone);
                   setSelectedCluster("all");
+                  fetchClustersOnDemand(nextZone, true);
                 }}
                 onOpenChange={(isOpen) => {
                   if (isOpen) fetchZonesOnDemand();
@@ -1465,7 +1551,9 @@ function SchoolMasterPageContent() {
             onClick={(e) => {
               const target = e.target as HTMLElement;
               if (!target.closest('button[role="combobox"]')) {
-                const btn = e.currentTarget.querySelector('button[role="combobox"]') as HTMLButtonElement;
+                const btn = e.currentTarget.querySelector(
+                  'button[role="combobox"]',
+                ) as HTMLButtonElement;
                 btn?.click();
               }
             }}
@@ -1481,12 +1569,14 @@ function SchoolMasterPageContent() {
                 value={selectedCluster}
                 onValueChange={(val) => setSelectedCluster(val || "all")}
                 onOpenChange={(isOpen) => {
-                  if (isOpen) fetchClustersOnDemand();
+                  if (isOpen) fetchClustersOnDemand(selectedZone, true);
                 }}
                 placeholder={isLoadingClusters ? "Loading..." : "All Clusters"}
                 searchPlaceholder="Search cluster..."
                 emptyMessage={
-                  isLoadingClusters ? "Loading clusters..." : "No clusters found."
+                  isLoadingClusters
+                    ? "Loading clusters..."
+                    : "No clusters found."
                 }
                 width="w-full"
                 className="h-full border-0 bg-transparent hover:bg-transparent shadow-none text-xs font-medium text-slate-800 p-0 justify-between focus-visible:ring-0 cursor-pointer"
@@ -1499,7 +1589,9 @@ function SchoolMasterPageContent() {
             onClick={(e) => {
               const target = e.target as HTMLElement;
               if (!target.closest('button[role="combobox"]')) {
-                const btn = e.currentTarget.querySelector('button[role="combobox"]') as HTMLButtonElement;
+                const btn = e.currentTarget.querySelector(
+                  'button[role="combobox"]',
+                ) as HTMLButtonElement;
                 btn?.click();
               }
             }}
@@ -1542,7 +1634,9 @@ function SchoolMasterPageContent() {
               >
                 <UserCheck
                   className={`w-3.5 h-3.5 ${
-                    aomFilter === "assigned" ? "text-purple-600" : "text-slate-500"
+                    aomFilter === "assigned"
+                      ? "text-purple-600"
+                      : "text-slate-500"
                   }`}
                 />
                 <span>Assigned AOM</span>
@@ -1550,7 +1644,9 @@ function SchoolMasterPageContent() {
               <button
                 type="button"
                 onClick={() =>
-                  setAomFilter(aomFilter === "unassigned" ? "all" : "unassigned")
+                  setAomFilter(
+                    aomFilter === "unassigned" ? "all" : "unassigned",
+                  )
                 }
                 className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer flex items-center gap-1.5 text-xs ${
                   aomFilter === "unassigned"
@@ -1560,7 +1656,9 @@ function SchoolMasterPageContent() {
               >
                 <AlertCircle
                   className={`w-3.5 h-3.5 ${
-                    aomFilter === "unassigned" ? "text-amber-600" : "text-slate-500"
+                    aomFilter === "unassigned"
+                      ? "text-amber-600"
+                      : "text-slate-500"
                   }`}
                 />
                 <span>Unassigned AOM</span>
@@ -1646,7 +1744,9 @@ function SchoolMasterPageContent() {
                   isRefreshing ? "animate-spin text-blue-600" : ""
                 }`}
               />
-              <span className="text-xs font-medium hidden sm:inline">Refresh</span>
+              <span className="text-xs font-medium hidden sm:inline">
+                Refresh
+              </span>
             </Button>
           </div>
         </div>
@@ -1747,7 +1847,7 @@ function SchoolMasterPageContent() {
               <div className="border border-slate-200/80 rounded-xl p-4 bg-white">
                 <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-blue-600" />
-                  Assigned Area Operations Manager (AOM)
+                  Assigned Academic Operations Manager (AOM)
                 </h4>
                 {selectedCentre.assignedAOM?.name ? (
                   <div className="flex items-center justify-between bg-blue-50/50 p-3 rounded-lg border border-blue-100">
@@ -1768,7 +1868,7 @@ function SchoolMasterPageContent() {
                     {selectedCentre.assignedAOM.username && (
                       <Link
                         href={`/dashboard/users?tab=aom&search=${encodeURIComponent(
-                          selectedCentre.assignedAOM.username
+                          selectedCentre.assignedAOM.username,
                         )}`}
                       >
                         <Button
@@ -1786,8 +1886,8 @@ function SchoolMasterPageContent() {
                   <div className="p-3 bg-amber-50/50 border border-amber-200/60 rounded-lg flex items-center gap-2 text-xs text-amber-800 font-medium">
                     <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
                     <span>
-                      No Area Operations Manager (AOM) is currently allocated to
-                      this centre.
+                      No Academic Operations Manager (AOM) is currently
+                      allocated to this centre.
                     </span>
                   </div>
                 )}
@@ -1845,25 +1945,31 @@ function SchoolMasterPageContent() {
                   {selectedCentre.createdAt && (
                     <span>
                       Created:{" "}
-                      {new Date(selectedCentre.createdAt).toLocaleDateString(undefined, {
-                        year: "numeric",
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                      {new Date(selectedCentre.createdAt).toLocaleDateString(
+                        undefined,
+                        {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        },
+                      )}
                     </span>
                   )}
                   {selectedCentre.updatedAt && (
                     <span>
                       Updated:{" "}
-                      {new Date(selectedCentre.updatedAt).toLocaleDateString(undefined, {
-                        year: "numeric",
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                      {new Date(selectedCentre.updatedAt).toLocaleDateString(
+                        undefined,
+                        {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        },
+                      )}
                     </span>
                   )}
                 </div>
@@ -1894,8 +2000,8 @@ function SchoolMasterPageContent() {
                 Create School / Centre
               </DialogTitle>
               <DialogDescription className="text-xs text-slate-500">
-                Register a new school or centre node within a designated zone and
-                cluster.
+                Register a new school or centre node within a designated zone
+                and cluster.
               </DialogDescription>
             </DialogHeader>
 
@@ -1967,10 +2073,12 @@ function SchoolMasterPageContent() {
                       setCreateForm({ ...createForm, cluster: val || "" })
                     }
                     onOpenChange={(isOpen) => {
-                      if (isOpen) fetchClustersOnDemand();
+                      if (isOpen) fetchClustersOnDemand(createForm.zone, true);
                     }}
                     placeholder={
-                      isLoadingClusters ? "Loading clusters..." : "Select Cluster"
+                      isLoadingClusters
+                        ? "Loading clusters..."
+                        : "Select Cluster"
                     }
                     searchPlaceholder="Search cluster..."
                     emptyMessage="No clusters found."
@@ -2031,8 +2139,8 @@ function SchoolMasterPageContent() {
                       isLoadingCreateCities
                         ? "Loading cities..."
                         : createCityItems.length > 0
-                        ? "Select City"
-                        : "Select city"
+                          ? "Select City"
+                          : "Select city"
                     }
                     searchPlaceholder="Search city..."
                     emptyMessage="No cities found."
@@ -2056,7 +2164,9 @@ function SchoolMasterPageContent() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-700">Pincode</label>
+                  <label className="font-semibold text-slate-700">
+                    Pincode
+                  </label>
                   <Input
                     placeholder="e.g. 400050"
                     maxLength={6}
@@ -2209,10 +2319,12 @@ function SchoolMasterPageContent() {
                       setEditForm({ ...editForm, cluster: val || "" })
                     }
                     onOpenChange={(isOpen) => {
-                      if (isOpen) fetchClustersOnDemand();
+                      if (isOpen) fetchClustersOnDemand(editForm.zone, true);
                     }}
                     placeholder={
-                      isLoadingClusters ? "Loading clusters..." : "Select Cluster"
+                      isLoadingClusters
+                        ? "Loading clusters..."
+                        : "Select Cluster"
                     }
                     searchPlaceholder="Search cluster..."
                     emptyMessage="No clusters found."
@@ -2273,8 +2385,8 @@ function SchoolMasterPageContent() {
                       isLoadingEditCities
                         ? "Loading cities..."
                         : editCityItems.length > 0
-                        ? "Select City"
-                        : "Select city"
+                          ? "Select City"
+                          : "Select city"
                     }
                     searchPlaceholder="Search city..."
                     emptyMessage="No cities found."
@@ -2298,7 +2410,9 @@ function SchoolMasterPageContent() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-slate-700">Pincode</label>
+                  <label className="font-semibold text-slate-700">
+                    Pincode
+                  </label>
                   <Input
                     placeholder="e.g. 400050"
                     maxLength={6}
