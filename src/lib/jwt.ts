@@ -11,6 +11,8 @@ export interface DecodedToken {
   region?: string;
   cluster?: string;
   clusters?: string[];
+  centres?: string[];
+  permissions?: string[];
   exp?: number;
   iat?: number;
 }

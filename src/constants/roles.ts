@@ -9,6 +9,7 @@ export const PREK_ROLES = {
   RSO: "RSO", // Regional Safety Officer (~4 users)
   NATIONAL_HEAD: "National Head", // National Head (~3 users)
   CENTRAL: "Central", // Central (All-Activity Admin) (~2 users)
+  FEEDBACK_TEAM: "Feedback Team", // Feedback Team (centre-scoped)
 } as const;
 
 export type PrekRole = (typeof PREK_ROLES)[keyof typeof PREK_ROLES];
@@ -19,6 +20,7 @@ export const PREK_ROLE_LIST: PrekRole[] = [
   PREK_ROLES.RSO,
   PREK_ROLES.NATIONAL_HEAD,
   PREK_ROLES.CENTRAL,
+  PREK_ROLES.FEEDBACK_TEAM,
 ];
 
 export const PREK_ROLE_DESCRIPTIONS: Record<
@@ -49,6 +51,11 @@ export const PREK_ROLE_DESCRIPTIONS: Record<
     title: "Central (All-Activity Admin)",
     scope: "National (full admin access)",
     count: "~2 users",
+  },
+  [PREK_ROLES.FEEDBACK_TEAM]: {
+    title: "Feedback Team",
+    scope: "Assigned centre(s) (view & report incidents)",
+    count: "Multiple per centre",
   },
 };
 
@@ -86,6 +93,9 @@ export function normalizePrekRole(val?: string | null): PrekRole | null {
   }
   if (clean === "central" || clean === "superadmin" || clean === "admin") {
     return PREK_ROLES.CENTRAL;
+  }
+  if (clean === "feedbackteam" || clean === "feedback") {
+    return PREK_ROLES.FEEDBACK_TEAM;
   }
 
   // Exact match search across PREK_ROLES

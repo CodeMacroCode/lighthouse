@@ -25,6 +25,7 @@ export interface PreKUser {
   cluster?: string;
   clusters?: string[];
   centres?: string[];
+  permissions?: string[];
   status?: "active" | "inactive" | string;
   isActive?: boolean;
   isLocked?: boolean;
@@ -142,6 +143,21 @@ export const userService = {
     const formData = new FormData();
     formData.append("file", file);
     return await api.post<BulkImportAOMResponse>("/users/bulk-import-aom", formData);
+  },
+
+  // GET /api/permissions
+  getPermissionsCatalog: async (): Promise<any> => {
+    return await api.get<any>("/permissions");
+  },
+
+  // GET /api/users/:id/permissions
+  getUserPermissions: async (id: string): Promise<any> => {
+    return await api.get<any>(`/users/${id}/permissions`);
+  },
+
+  // PUT /api/users/:id/permissions
+  updateUserPermissions: async (id: string, permissions: string[]): Promise<any> => {
+    return await api.put<any>(`/users/${id}/permissions`, { permissions });
   },
 };
 

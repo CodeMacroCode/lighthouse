@@ -4,7 +4,7 @@ import React, { Suspense, useMemo, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { PREK_ROLES, normalizePrekRole } from "@/constants/roles";
-import { School, Building2, Users, UserCheck } from "lucide-react";
+import { School, Building2, Users, UserCheck, MessageSquare } from "lucide-react";
 import dynamic from "next/dynamic";
 import ResponseLoader from "@/components/ResponseLoader";
 import Cookies from "js-cookie";
@@ -32,7 +32,12 @@ const CoordinatorPage = dynamic(
   { ssr: false },
 );
 
-type TabKey = "national-head" | "bm" | "rso" | "aom";
+const FeedbackTeamTab = dynamic(
+  () => import("@/components/users/FeedbackTeamTab"),
+  { ssr: false },
+);
+
+type TabKey = "national-head" | "bm" | "rso" | "aom" | "feedback-team";
 
 interface TabItem {
   id: TabKey;
@@ -127,6 +132,16 @@ function UsersManagementTabs() {
         label: "Academic Operations Manager (AOM)",
         shortLabel: "Area Operations",
         icon: UserCheck,
+      });
+    }
+
+    // 5. Feedback Team - Central, National Head (view-only), RSO, and BM
+    if (isSuperAdmin || isNationalHead || isRSO || isBM) {
+      tabs.push({
+        id: "feedback-team",
+        label: "Feedback Team",
+        shortLabel: "Feedback Team",
+        icon: MessageSquare,
       });
     }
 
@@ -329,6 +344,18 @@ function UsersManagementTabs() {
               }
             >
               <CoordinatorPage />
+            </div>
+          )}
+        {(isSuperAdmin || isNationalHead || isRSO || isBM) &&
+          visitedTabs.has("feedback-team") && (
+            <div
+              className={
+                activeTab === "feedback-team"
+                  ? "block animate-in fade-in-50 duration-150"
+                  : "hidden"
+              }
+            >
+              <FeedbackTeamTab />
             </div>
           )}
       </div>

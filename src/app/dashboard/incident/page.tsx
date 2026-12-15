@@ -108,6 +108,16 @@ export default function IncidentPage() {
     userRole === "regionalsafetyofficer" ||
     user?.role === "branchGroup";
 
+  const isFeedbackTeam =
+    prekRole === PREK_ROLES.FEEDBACK_TEAM ||
+    user?.role === "Feedback Team" ||
+    userRole === "feedbackteam";
+
+  const hasIncidentsUpdatePermission =
+    !isFeedbackTeam ||
+    (Array.isArray((user as any)?.permissions) &&
+      (user as any).permissions.includes("incidents.update"));
+
   const userZones = useMemo(() => {
     if (Array.isArray(user?.zones) && user.zones.length > 0) return user.zones;
     if (user?.zone) return [user.zone];
@@ -446,6 +456,7 @@ export default function IncidentPage() {
   const canEditRow = useCallback(
     (incident: Incident) => {
       if (isCentral) return true;
+      if (isFeedbackTeam) return hasIncidentsUpdatePermission;
       const sev = (incident.severity || "Low").toLowerCase();
       if (isAOM) {
         return sev === "low";
@@ -458,12 +469,13 @@ export default function IncidentPage() {
       }
       return true;
     },
-    [isCentral, isAOM, isBM, isRSO, isNationalHead],
+    [isCentral, isFeedbackTeam, hasIncidentsUpdatePermission, isAOM, isBM, isRSO, isNationalHead],
   );
 
   const canUpdateStatusRow = useCallback(
     (incident: Incident) => {
       if (isCentral) return true;
+      if (isFeedbackTeam) return hasIncidentsUpdatePermission;
       const sev = (incident.severity || "Low").toLowerCase();
       if (isAOM) {
         return sev === "low";
@@ -476,10 +488,14 @@ export default function IncidentPage() {
       }
       return false;
     },
-    [isCentral, isAOM, isBM, isRSO, isNationalHead],
+    [isCentral, isFeedbackTeam, hasIncidentsUpdatePermission, isAOM, isBM, isRSO, isNationalHead],
   );
 
   const handleEdit = (incident: Incident) => {
+    if (isFeedbackTeam && !hasIncidentsUpdatePermission) {
+      toast.error("Requires 'incidents.update' permission from Central Admin");
+      return;
+    }
     const sev = (incident.severity || "Low").toLowerCase();
     if (isAOM && sev !== "low") {
       toast.error(
@@ -586,7 +602,12 @@ export default function IncidentPage() {
   const columns = useMemo(() => {
     return getIncidentColumns(
       handleEdit,
-      isCentral || isNationalHead || isRSO || isAOM || isBM
+      isCentral ||
+        isNationalHead ||
+        isRSO ||
+        isAOM ||
+        isBM ||
+        (isFeedbackTeam && hasIncidentsUpdatePermission)
         ? handleUpdateStatus
         : undefined,
       canEditRow,
@@ -601,6 +622,8 @@ export default function IncidentPage() {
     isRSO,
     isAOM,
     isBM,
+    isFeedbackTeam,
+    hasIncidentsUpdatePermission,
     canEditRow,
     canUpdateStatusRow,
     userListData,
@@ -962,6 +985,11 @@ export default function IncidentPage() {
           <p className="text-muted-foreground text-xs sm:text-sm">
             View and manage reported incidents
           </p>
+          {isFeedbackTeam && !hasIncidentsUpdatePermission && (
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1 mt-1.5 inline-block">
+              Read-only for edits &amp; status updates — Requires &apos;incidents.update&apos; permission from Central Admin.
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {canAccessZoneDropdown && (
