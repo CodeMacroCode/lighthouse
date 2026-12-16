@@ -2346,7 +2346,7 @@ export const getIncidentColumns = (
   },
   {
     accessorKey: "date",
-    header: "Date",
+    header: "Incident Date",
     cell: ({ row }) => {
       const date = row.original.date;
       if (!date) return <div className="text-center w-full">N/A</div>;
@@ -2360,6 +2360,28 @@ export const getIncidentColumns = (
               hour: "2-digit",
               minute: "2-digit",
               timeZone: "UTC",
+              hour12: true,
+            })}
+          </span>
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: "createdAt",
+    header: "Created At",
+    cell: ({ row }) => {
+      const createdAt = (row.original as any).createdAt;
+      if (!createdAt) return <div className="text-center w-full">N/A</div>;
+      return (
+        <div className="text-center w-full">
+          <span className="font-medium text-gray-700 whitespace-nowrap">
+            {new Date(createdAt).toLocaleDateString("en-GB", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
               hour12: true,
             })}
           </span>
@@ -2429,7 +2451,7 @@ export const getIncidentColumns = (
   },
   {
     id: "reassign",
-    header: "Assign",
+    header: "Assign To",
     cell: ({ row }) => {
       const severity = row.original.severity || "Low";
       const rawOwner =

@@ -335,6 +335,28 @@ export default function NewIncidentPage() {
 
   const selectedIncidentType =
     form.watch("incidentType") || form.watch("subCategory");
+
+  useEffect(() => {
+    if (!prekRole) return;
+    const current = form.getValues("reportedBy");
+    if (current) return;
+
+    let autoReportedBy = "";
+    if (prekRole === PREK_ROLES.RSO) autoReportedBy = "RSO";
+    else if (prekRole === PREK_ROLES.BM) autoReportedBy = "BM";
+    else if (prekRole === PREK_ROLES.AOM) autoReportedBy = "AOM";
+    else if (prekRole === PREK_ROLES.FEEDBACK_TEAM) autoReportedBy = "Feedback Team";
+    else if (
+      prekRole === PREK_ROLES.CENTRAL ||
+      prekRole === PREK_ROLES.NATIONAL_HEAD
+    ) {
+      autoReportedBy = "Others";
+    }
+
+    if (autoReportedBy) {
+      form.setValue("reportedBy", autoReportedBy);
+    }
+  }, [prekRole, form]);
   const selectedSeverity = form.watch("severity");
   const isMandatoryCritical =
     selectedIncidentType === "POCSO" ||
@@ -396,8 +418,12 @@ export default function NewIncidentPage() {
       normRole === PREK_ROLES.RSO || user?.role?.toLowerCase() === "rso";
     const isUserNH = normRole === PREK_ROLES.NATIONAL_HEAD;
     const isUserCentral = normRole === PREK_ROLES.CENTRAL || isCentral;
+    const isUserFeedbackTeam =
+      normRole === PREK_ROLES.FEEDBACK_TEAM ||
+      user?.role?.toLowerCase() === "feedback team";
 
     if (isUserCentral) return true;
+    if (isUserFeedbackTeam) return false;
     if (sev === "critical") return false;
     if (sev === "high") return isUserRSO || isUserNH;
     if (sev === "medium") return isUserBM || isUserRSO || isUserNH;
@@ -1531,11 +1557,9 @@ export default function NewIncidentPage() {
                         {!canCloseCurrentIncident && (
                           <p className="text-xs text-amber-700 mt-1 flex items-center gap-1 font-medium">
                             <Lock className="h-3.5 w-3.5 shrink-0" />
-                            Closure restricted:{" "}
-                            {prekRole || user?.role?.toUpperCase()} is not
-                            authorized to close {selectedSeverity || "this"}
-                            -severity incidents. Requires{" "}
-                            {currentEscalation?.title || "higher authority"}.
+                            {prekRole === PREK_ROLES.FEEDBACK_TEAM
+                              ? "Closure restricted: Feedback Team is not authorized to close incidents."
+                              : `Closure restricted: ${prekRole || user?.role?.toUpperCase()} is not authorized to close ${selectedSeverity || "this"}-severity incidents. Requires ${currentEscalation?.title || "higher authority"}.`}
                           </p>
                         )}
                         <FormMessage />
@@ -1571,18 +1595,28 @@ export default function NewIncidentPage() {
                           </FormLabel>
                           <FormControl>
                             <Textarea
+                              disabled={prekRole === PREK_ROLES.FEEDBACK_TEAM}
                               placeholder={
-                                isClosed
-                                  ? "Enter mandatory closing remarks explaining the resolution..."
-                                  : "Any final notes or remarks..."
+                                prekRole === PREK_ROLES.FEEDBACK_TEAM
+                                  ? "Closing remarks are not permitted for Feedback Team"
+                                  : isClosed
+                                    ? "Enter mandatory closing remarks explaining the resolution..."
+                                    : "Any final notes or remarks..."
                               }
                               className={cn(
                                 "min-h-[80px] resize-none",
+                                prekRole === PREK_ROLES.FEEDBACK_TEAM &&
+                                  "bg-slate-50 text-slate-400 cursor-not-allowed",
                                 isClosed &&
                                   !field.value?.trim() &&
                                   "border-destructive/40 focus-visible:ring-destructive/20",
                               )}
                               {...field}
+                              value={
+                                prekRole === PREK_ROLES.FEEDBACK_TEAM
+                                  ? ""
+                                  : field.value
+                              }
                             />
                           </FormControl>
                           <FormMessage />

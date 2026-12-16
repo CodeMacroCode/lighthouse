@@ -220,11 +220,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               { title: "School Master", url: "/dashboard/school-master" },
               { title: "Incident", url: "/dashboard/incident" },
             ];
-          } else if (
-            normalized === PREK_ROLES.AOM ||
-            normalized === PREK_ROLES.FEEDBACK_TEAM ||
-            role === "parent"
-          ) {
+          } else if (normalized === PREK_ROLES.FEEDBACK_TEAM) {
+            return [{ title: "Incident", url: "/dashboard/incident" }];
+          } else if (normalized === PREK_ROLES.AOM || role === "parent") {
             return [
               { title: "School Master", url: "/dashboard/school-master" },
               { title: "Incident", url: "/dashboard/incident" },

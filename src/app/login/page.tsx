@@ -72,7 +72,10 @@ export default function LoginPage() {
     if (isAuthenticated) {
       const role = getDecodedToken(localStorage.getItem("token") || "")?.role;
       const normalized = normalizePrekRole(role);
-      if (normalized === PREK_ROLES.AOM) {
+      if (
+        normalized === PREK_ROLES.AOM ||
+        normalized === PREK_ROLES.FEEDBACK_TEAM
+      ) {
         router.replace("/dashboard/incident");
       } else {
         router.replace("/dashboard/analytics");
@@ -97,7 +100,10 @@ export default function LoginPage() {
 
         const role = getDecodedToken(authToken)?.role;
         const normalized = normalizePrekRole(role);
-        if (normalized === PREK_ROLES.AOM) {
+        if (
+          normalized === PREK_ROLES.AOM ||
+          normalized === PREK_ROLES.FEEDBACK_TEAM
+        ) {
           router.push("/dashboard/incident");
         } else {
           router.push("/dashboard/analytics");

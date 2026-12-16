@@ -787,6 +787,12 @@ export default function AnalyticsDashboardPage() {
     user?.role === "branchGroup" ||
     user?.role === "rso" ||
     user?.role === "RSO";
+
+  useEffect(() => {
+    if (prekRole === PREK_ROLES.FEEDBACK_TEAM) {
+      router.replace("/dashboard/incident");
+    }
+  }, [prekRole, router]);
   const userZones = useMemo(() => {
     if (Array.isArray(user?.zones) && user.zones.length > 0) return user.zones;
     if (user?.zone) return [user.zone];

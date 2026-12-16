@@ -8,6 +8,7 @@ import React, {
   useRef,
   Suspense,
 } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -138,6 +139,13 @@ function SchoolMasterPageContent() {
   // Role permissions
   const authUser = useAuthStore((state) => state.decodedToken);
   const normalizedRole = normalizePrekRole(authUser?.role);
+  const router = useRouter();
+
+  useEffect(() => {
+    if (normalizedRole === PREK_ROLES.FEEDBACK_TEAM) {
+      router.replace("/dashboard/incident");
+    }
+  }, [normalizedRole, router]);
   const isCentral = useMemo(() => {
     if (
       normalizedRole === PREK_ROLES.CENTRAL ||

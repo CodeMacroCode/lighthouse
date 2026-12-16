@@ -440,19 +440,11 @@ export default function FeedbackTeamTab() {
       {
         header: "Name",
         accessorFn: (row) => ({
-          type: "custom",
-          render: () => (
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-slate-900">
-                {row.name || row.username}
-              </span>
-              <Badge className="bg-teal-50 text-teal-700 border border-teal-200 text-[10px] font-semibold">
-                Feedback Team
-              </Badge>
-            </div>
-          ),
+          type: "text",
+          value: row.name || row.username || "—",
+          render: () => row.name || row.username || "—",
         }),
-        meta: { flex: 1.3, minWidth: 200 },
+        meta: { flex: 1.1, minWidth: 160 },
       },
       {
         header: "Zone",
@@ -518,6 +510,42 @@ export default function FeedbackTeamTab() {
                 render: () => row.username || "—",
               }),
               meta: { flex: 0.9, minWidth: 120 },
+            },
+            {
+              header: "Password",
+              accessorFn: (row: PreKUser) => ({
+                type: "custom" as const,
+                render: () => {
+                  const PasswordCell = () => {
+                    const [show, setShow] = useState(false);
+                    const password = (row as any).password || "N/A";
+                    return (
+                      <div className="flex items-center justify-center gap-2">
+                        <span className="font-mono text-xs">
+                          {show ? password : "•".repeat(Math.min(password?.length || 8, 12))}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShow((s) => !s);
+                          }}
+                          className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                          title={show ? "Hide password" : "Show password"}
+                        >
+                          {show ? (
+                            <EyeOff className="h-3.5 w-3.5" />
+                          ) : (
+                            <Eye className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </div>
+                    );
+                  };
+                  return <PasswordCell />;
+                },
+              }),
+              meta: { flex: 0.9, minWidth: 130 },
             },
           ]
         : []),
